@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Forge</title>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<meta name="apple-mobile-web-app-title" content="Forge">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a coach's clipboard — direct, energetic, no fluff.
+   IDEA: a gym's chalkboard and fuel gauge: black walls, orange plates.
+   PICTURE: the daily fuel ring (macros as arcs) and a 24h fasting dial-bar; the gym calendar is itself the picture on its tab.
+   COLOUR and TYPE: black ground, graphite panels, one hot orange, warm white text; Barlow Condensed numbers, Barlow body.
+   LAYOUT: sticky header with tabs (bottom bar on phones); two-column on wide screens, single column under 900px. */
+:root{color-scheme:dark;--bg:#0b0b0b;--panel:#161513;--panel2:#1f1d1a;--line:#2d2a26;--ink:#f5f1ea;--mut:#a9a299;--or:#ff6b1a;--or2:#ffb067;--deep:#3a1a06;--ok:#ff6b1a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,38px)}h3{font-size:22px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:rgba(11,11,11,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1240px;margin:auto;display:flex;align-items:center;gap:20px;padding:10px max(4vw,16px)}
+.brand{display:flex;align-items:center;gap:10px;font:700 30px "Barlow Condensed";color:var(--ink);text-decoration:none}
+.brand img{width:36px;height:36px;border-radius:8px}
+.tabs{display:flex;gap:6px;margin-left:auto}
+.tab{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid transparent;background:none;color:var(--mut);font-weight:600;cursor:pointer;text-decoration:none}
+.tab svg{width:20px;height:20px}
+.tab[aria-current=page]{background:var(--or);color:#140800}
+.sync{font-size:13px;color:var(--mut)}
+@media(max-width:700px){
+ .tabs{position:fixed;left:0;right:0;bottom:0;margin:0;justify-content:space-around;background:#0b0b0b;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+ .tab{flex-direction:column;gap:2px;font-size:13px;min-height:54px;padding:4px 14px;border-radius:14px;flex:1;justify-content:center}
+ .sync{margin-left:auto}
+}
+.wrap{max-width:1240px;margin:auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.4vw,26px)}
+.lead{color:var(--mut);margin:8px 0 0;max-width:62ch}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;margin-top:22px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+label.f{display:grid;gap:6px;font-size:14px;color:var(--mut);font-weight:500}
+input[type=number],input[type=text],input[type=search],input[type=time],input[type=date],select{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);padding:8px 12px;font-size:16px;color:var(--ink)}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--or) 50%),linear-gradient(135deg,var(--or) 50%,transparent 50%);background-position:calc(100% - 18px) 20px,calc(100% - 13px) 20px;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fg .full{grid-column:1/-1}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;font-weight:500;font-size:15px}
+.seg button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#140800;font-weight:600}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--or);color:#140800;font-weight:600;cursor:pointer}
+.ghost{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;font-weight:500}
+.ghost:hover,.chip:hover{border-color:var(--or)}
+.note{font-size:14px;color:var(--mut)}
+.warn{border-left:3px solid var(--or);background:var(--deep);padding:12px 14px;border-radius:0 12px 12px 0;font-size:15px;margin-top:14px}
+.warn[hidden]{display:none}
+</style>
+
+<header class="top"><div class="in">
+ <a class="brand" href="#plan" aria-label="Forge home"><img src="icon-512.png" alt="" width="36" height="36" style="border-radius:8px">Forge</a>
+ <span class="sync" id="sync">Saved on this phone</span>
+ <nav class="tabs" aria-label="Sections">
+  <a class="tab" href="#plan" data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8h-8z" fill="currentColor"/></svg>Plan</a>
+  <a class="tab" href="#recipes" data-tab="recipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 9c0-2 2-2 2-4M14 9c0-2 2-2 2-4"/></svg>Recipes</a>
+  <a class="tab" href="#gym" data-tab="gym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg>Gym</a>
+ </nav>
+</div></header>
+
+<style>
+.ringbox{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:22px;align-items:center}
+@media(max-width:480px){.ringbox{grid-template-columns:minmax(0,1fr)}.ring{max-width:230px;margin:auto}}
+.ring{position:relative;aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .k{font:700 clamp(44px,7vw,58px)/1 "Barlow Condensed";color:var(--ink)}
+.ring .u{color:var(--mut);font-size:14px}
+.mac{display:grid;gap:12px}
+.mrow .h{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.mrow .h span:last-child{color:var(--mut);font-weight:500;white-space:nowrap}
+.bar{height:10px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--or)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--panel2);border-radius:14px;padding:12px}
+.stat b{display:block;font:700 26px/1.1 "Barlow Condensed";white-space:nowrap}
+.stat span{font-size:13px;color:var(--mut)}
+.day24{position:relative;height:46px;border-radius:12px;background:repeating-linear-gradient(90deg,#1c1a17 0 calc(100%/24 - 1px),#26231f calc(100%/24 - 1px) calc(100%/24));margin:16px 0 6px;overflow:hidden}
+.day24 i{position:absolute;top:0;bottom:0;background:var(--or);border-radius:10px}
+.day24 em{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.meals{display:grid;gap:10px;margin-top:16px}
+.meal{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;width:100%}
+.meal:hover{border-color:var(--or)}
+.meal .t{font:700 22px "Barlow Condensed";color:var(--or)}
+.meal .s{font-size:13px;color:var(--mut)}
+.meal .n{font-weight:600}
+.meal .kc{text-align:right;font:700 22px "Barlow Condensed";white-space:nowrap}
+.meal .kc small{display:block;font:500 13px Barlow;color:var(--mut)}
+.tot{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:15px}
+.tot b{font-family:"Barlow Condensed";font-size:20px}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.logf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-top:14px}
+.fig{position:relative;height:200px;margin-top:14px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.loglist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.loglist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.loglist button{min-height:36px;min-width:44px;background:none;border:0;color:var(--mut);cursor:pointer}
+.sec{margin-top:20px}
+ul.tips{margin:12px 0 0;padding-left:20px}ul.tips li{margin:4px 0}
+</style>
+
+<main>
+<section class="view wrap" id="v-plan" aria-labelledby="h-plan">
+ <h2 id="h-plan">Your daily fuel</h2>
+ <p class="lead">Enter your stats and goal. Forge works out your calories, macros and fasting window, then builds a day of meals from the recipe book. The starting numbers are a sample — replace them with yours.</p>
+ <div class="grid2">
+  <form class="card" id="pf" onsubmit="return false">
+   <div class="fg">
+    <div class="full"><div class="note" style="margin-bottom:6px">Units</div><div class="seg" data-seg="units"><button type="button" data-v="m">Metric (cm, kg)</button><button type="button" data-v="i">Imperial (ft, lb)</button></div></div>
+    <div><div class="note" style="margin-bottom:6px">Sex</div><div class="seg" data-seg="sex"><button type="button" data-v="m">Male</button><button type="button" data-v="f">Female</button></div></div>
+    <label class="f">Age<input type="number" id="age" min="14" max="99" inputmode="numeric"></label>
+    <label class="f mU">Height (cm)<input type="number" id="hcm" min="120" max="230" inputmode="decimal"></label>
+    <div class="f iU">Height (ft, in)<div class="pair"><input type="number" id="hft" min="4" max="7" aria-label="Feet"><input type="number" id="hin" min="0" max="11" aria-label="Inches"></div></div>
+    <label class="f"><span>Weight (<span class="wu">kg</span>)</span><input type="number" id="w" step="0.1" inputmode="decimal"></label>
+    <label class="f"><span>Target weight (<span class="wu">kg</span>)</span><input type="number" id="tw" step="0.1" inputmode="decimal"></label>
+    <label class="f full">Activity (job + training)<select id="act">
+     <option value="1.2">Sedentary — desk job, little exercise</option>
+     <option value="1.375">Light — training 1–3 days a week</option>
+     <option value="1.55">Moderate — training 3–5 days a week</option>
+     <option value="1.725">Very active — training 6–7 days a week</option>
+     <option value="1.9">Athlete — hard training plus a physical job</option>
+    </select></label>
+    <div class="full"><div class="note" style="margin-bottom:6px">Goal</div><div class="seg" data-seg="goal"><button type="button" data-v="lose">Lose fat</button><button type="button" data-v="recomp">Recomp</button><button type="button" data-v="maintain">Maintain</button><button type="button" data-v="gain">Build muscle</button></div></div>
+    <label class="f">Pace per week<select id="pace"></select></label>
+    <label class="f">Food style<select id="diet"><option value="any">Everything</option><option value="veg">Vegetarian</option><option value="vegan">Vegan</option></select></label>
+    <label class="f">Fasting<select id="fast">
+     <option value="none">No fasting</option><option value="12:12">12:12 — gentle</option><option value="14:10">14:10</option><option value="16:8">16:8 — most popular</option><option value="18:6">18:6</option><option value="20:4">20:4 — advanced</option><option value="5:2">5:2 — two low days a week</option>
+    </select></label>
+    <label class="f">Eating window opens<input type="time" id="start"></label>
+   </div>
+  </form>
+  <div class="card" aria-live="polite">
+   <div class="ringbox">
+    <div class="ring"><svg viewBox="0 0 200 200" id="ringsvg"></svg><div class="c"><div class="k" id="kcal">–</div><div class="u">kcal a day</div></div></div>
+    <div class="mac" id="mac"></div>
+   </div>
+   <div class="stats" id="stats"></div>
+   <div class="warn" id="pnote" hidden></div>
+  </div>
+ </div>
+
+ <div class="grid2">
+  <section class="card" aria-labelledby="h-fast">
+   <h3 id="h-fast">Fasting window</h3>
+   <div class="day24" id="d24" aria-hidden="true"></div>
+   <div class="ticks"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+   <p id="fastTxt" style="margin:14px 0 0"></p>
+   <ul class="tips">
+    <li>Water, black coffee, plain tea and zero-calorie electrolytes are fine while fasting.</li>
+    <li>Break your fast with protein (30 g+) and some fibre rather than a sugary snack.</li>
+    <li>Fasting works mainly by making it easier to eat less. Total calories and protein still decide the result.</li>
+   </ul>
+   <div class="warn">Skip fasting and talk to your GP first if you are pregnant or breastfeeding, have diabetes or take blood-sugar medication, have ever had an eating disorder, or are under 18.</div>
+  </section>
+  <section class="card" aria-labelledby="h-meals">
+   <div class="hrow"><h3 id="h-meals">Today's meals</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg" id="fdseg" hidden><button type="button" data-fd="0">Normal day</button><button type="button" data-fd="1">Low day</button></div><button class="ghost" id="reroll" type="button">New suggestions</button></div></div>
+   <div class="meals" id="meals"></div>
+   <div class="tot" id="mtot"></div>
+   <p class="note" style="margin:10px 0 0">Tap a meal for the full recipe. Portions are scaled (×1.5, ×2) to land near your target.</p>
+  </section>
+ </div>
+
+ <section class="card sec" aria-labelledby="h-log">
+  <div class="hrow"><h3 id="h-log">Weight log</h3><span class="note" id="logsum"></span></div>
+  <form class="logf" id="logf"><input type="date" id="ld" aria-label="Date"><input type="number" id="lw" step="0.1" inputmode="decimal" aria-label="Weight"><button class="btn" type="submit">Add</button></form>
+  <div class="fig" id="lfig"><svg id="lsvg" role="img" aria-label="Weight over time"></svg></div>
+  <ul class="loglist" id="loglist"></ul>
+ </section>
+
+ <section class="card sec" aria-labelledby="h-bk">
+  <h3 id="h-bk">Back up your data</h3>
+  <p class="note" style="margin:8px 0 0">Everything is saved on this phone. Save a backup now and then, so you can restore it if you change phone or clear Safari data.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" type="button" id="bexp">Save backup</button><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Restore backup<input type="file" id="bimp" accept="application/json,.json" hidden></label></div>
+  <p class="note" id="bmsg" role="status" style="margin:8px 0 0"></p>
+ </section>
+</section>
+
+<style>
+.rbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:20px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
+.chips .chip{flex:none}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:16px}
+.rc{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;transition:border-color .15s,transform .15s}
+.rc:hover{border-color:var(--or);transform:translateY(-2px)}
+.rc .o{display:block;width:100%;text-align:left;background:none;border:0;padding:16px 16px 14px;cursor:pointer}
+.rc .ty{font-size:13px;color:var(--or);font-weight:600}
+.rc .nm{font-weight:600;font-size:17px;margin:4px 44px 10px 0;line-height:1.3}
+.rc .kc{font:700 32px/1 "Barlow Condensed"}
+.rc .kc small{font:500 14px Barlow;color:var(--mut)}
+.rc .mm{font-size:14px;color:var(--mut);margin-top:6px}
+.split{display:flex;height:6px;border-radius:9px;overflow:hidden;margin-top:10px;gap:2px}
+.split i:nth-child(1){background:var(--or)}.split i:nth-child(2){background:var(--or2)}.split i:nth-child(3){background:var(--ink)}
+.star{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;cursor:pointer;color:#5a554e}
+.star[aria-pressed=true]{color:var(--or)}
+.star svg{width:22px;height:22px}
+.empty{padding:40px 0;color:var(--mut);text-align:center}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+<section class="view wrap" id="v-recipes" aria-labelledby="h-rec" hidden>
+ <h2 id="h-rec">Recipe book</h2>
+ <p class="lead">100 healthy recipes with calories, macros, vitamins and minerals per serving, plus step-by-step method.</p>
+ <div class="rbar"><input type="search" id="q" placeholder="Search recipes or ingredients" aria-label="Search recipes"><select id="sort" aria-label="Sort"><option value="0">Sort: default</option><option value="k">Lowest calories</option><option value="p">Most protein</option><option value="t">Quickest</option></select></div>
+ <div class="chips" id="tchips" role="group" aria-label="Meal type"></div>
+ <div class="chips" id="dchips" role="group" aria-label="Diet filters"></div>
+ <div class="hrow" style="margin-top:10px"><span class="note" id="rcount"></span><span class="legend"><span><i style="background:var(--or)"></i>Protein</span><span><i style="background:var(--or2)"></i>Carbs</span><span><i style="background:var(--ink)"></i>Fat</span></span></div>
+ <div class="rgrid" id="rgrid"></div>
+</section>
+
+<style>
+.gtop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2fr);gap:14px;align-items:end;margin-top:20px}
+@media(max-width:800px){.gtop{grid-template-columns:repeat(2,minmax(0,1fr))}.gtop .pr{grid-column:1/-1}}
+.ggrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}
+@media(max-width:900px){.ggrid{grid-template-columns:minmax(0,1fr)}}
+.mnav{display:flex;align-items:center;gap:8px}
+.mnav h3{flex:1}
+.mnav button{min-width:44px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:14px}
+.cal .wd{text-align:center;font-size:13px;color:var(--mut);padding-bottom:4px}
+.cd{min-height:72px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);padding:6px 5px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;color:var(--ink)}
+.cd .n{font:600 15px "Barlow Condensed"}
+.cd .tg{font:600 13px/1.1 "Barlow Condensed";color:var(--or);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cd .more{font-size:13px;color:var(--mut);line-height:1}
+.cd.o{opacity:.4}
+.cd.td .n{color:var(--or)}
+.cd.sel{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or)}
+.cd.done{background:var(--or)}.cd.done .tg,.cd.done .n,.cd.done .more{color:#140800}
+.cd.part{background:linear-gradient(to top,var(--deep) 45%,var(--panel2) 45%)}
+@media(max-width:480px){.cd{min-height:58px;padding:5px 3px}.cd .more{display:none}}
+.dchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.sum .stat{flex:1 1 120px}
+.wo{margin-top:18px}
+.wo h4{font:700 20px "Barlow Condensed";margin:18px 0 8px;color:var(--or)}
+.ex{border-top:1px solid var(--line);padding:12px 0}
+.ex .h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.ex .nm{font-weight:600}
+.ex .sr{font:700 20px "Barlow Condensed";white-space:nowrap}
+.ex .cue{font-size:14px;color:var(--mut);margin-top:2px}
+.sets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sets button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font:600 15px "Barlow Condensed";color:var(--mut)}
+.sets button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#140800}
+.rest{font-size:13px;color:var(--mut);align-self:center;margin-left:4px}
+</style>
+<section class="view wrap" id="v-gym" aria-labelledby="h-gym" hidden>
+ <h2 id="h-gym">Gym calendar</h2>
+ <p class="lead">Tap a day and choose what you're training. Forge lists the exercises with sets, reps, rest and roughly how long it will take. Tick sets off as you go.</p>
+ <div class="gtop">
+  <label class="f">Training focus<select id="focus"><option value="auto">Match my goal</option><option value="strength">Strength (heavy, low reps)</option><option value="muscle">Muscle (hypertrophy)</option><option value="fat">Fat loss & fitness</option></select></label>
+  <label class="f">Experience<select id="level"><option value="beg">Beginner (under 1 year)</option><option value="int">Intermediate</option><option value="adv">Advanced (3+ years)</option></select></label>
+  <div class="pr"><div class="note" style="margin-bottom:6px">Fill the week with a split</div><div class="seg" id="presets"></div></div>
+ </div>
+ <div class="ggrid">
+  <section class="card" aria-labelledby="mlabel">
+   <div class="mnav"><button class="ghost" id="mprev" type="button" aria-label="Previous month">‹</button><h3 id="mlabel"></h3><button class="ghost" id="mtoday" type="button">Today</button><button class="ghost" id="mnext" type="button" aria-label="Next month">›</button></div>
+   <div class="cal" id="cal"></div>
+   <p class="note" style="margin:12px 0 0">Orange days are fully ticked off; half-filled days are in progress.</p>
+  </section>
+  <section class="card" aria-labelledby="dlabel">
+   <h3 id="dlabel"></h3>
+   <div class="dchips" id="dtypes" role="group" aria-label="Workout types for this day"></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="ghost" id="repeat" type="button"></button><button class="ghost" id="resetday" type="button">Back to weekly plan</button></div>
+   <div id="session"></div>
+  </section>
+ </div>
+</section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:22px;width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:clamp(18px,3vw,30px);position:relative}
+@media(max-width:600px){.modal{padding:0;place-items:end stretch}.sheet{border-radius:22px 22px 0 0;max-height:92vh}}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:22px;line-height:1}
+.sheet h2{font-size:clamp(28px,5vw,40px);margin-right:50px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pill{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--mut)}
+.pill.h{color:#140800;background:var(--or);border-color:var(--or);font-weight:600}
+.serv{display:flex;align-items:center;gap:10px;margin-top:16px}
+.serv b{font:700 24px "Barlow Condensed";min-width:44px;text-align:center}
+.serv button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:20px}
+.nut{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+@media(max-width:480px){.nut{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.micro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin-top:14px}
+@media(max-width:520px){.micro{grid-template-columns:minmax(0,1fr)}}
+.micro .h{display:flex;justify-content:space-between;font-size:14px;gap:8px}
+.micro .h span:last-child{color:var(--mut);white-space:nowrap}
+.micro .bar{height:7px}
+.cols{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;margin-top:22px}
+@media(max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}}
+.ings{list-style:none;padding:0;margin:10px 0 0}
+.ings li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ings li span:last-child{color:var(--mut);white-space:nowrap;text-align:right}
+.steps{margin:10px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 14px 40px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--or);color:#140800;font:700 16px/28px "Barlow Condensed";text-align:center}
+.sheet h4{font:700 20px "Barlow Condensed";margin:22px 0 0}
+</style>
+<div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mt"><button class="x" id="mx" type="button" aria-label="Close">×</button><div id="mbody"></div></div></div>
+
+<script>
+{
+/* ---------- Ingredients: per 100 g → kcal, protein, carbs, fat, fibre, sugar, sat fat, sodium mg, vit A µg, vit C mg, vit D µg, B12 µg, folate µg, calcium mg, iron mg, magnesium mg, potassium mg, zinc mg. Typical UK/USDA values. Flags: m = meat/fish, d = dairy/egg/honey. ---------- */
+const ING_TXT=`chk|Chicken breast|m||120,22.5,0,2.6,0,0,0.6,45,9,0,0.1,0.2,4,5,0.4,28,370,0.7
+thigh|Chicken thigh (skinless)|m||135,19.5,0,6,0,0,1.6,90,20,0,0.1,0.6,9,8,0.8,23,240,1.6
+turkey|Lean turkey mince (5%)|m||130,20,0,5.5,0,0,1.6,70,0,0,0.3,1.3,7,15,1,24,280,2.5
+beef|Lean beef mince (5%)|m||137,21,0,5.5,0,0,2.3,66,0,0,0.1,2.2,7,10,2.3,21,340,5
+steak|Sirloin steak (trimmed)|m||160,22,0,7.5,0,0,3,55,0,0,0.1,1.6,10,15,1.8,22,330,4
+pork|Pork tenderloin|m||120,21,0,3.5,0,0,1.2,52,2,0.3,0.5,0.5,0,5,1,27,400,1.9
+ham|Lean ham|m||107,18,1.5,3.5,0,1,1.2,1000,0,0,0.5,0.5,3,8,0.7,20,290,2
+salmon|Salmon fillet|m||208,20,0,13,0,0,3,59,58,0,11,3.2,25,9,0.3,27,360,0.4
+ssalmon|Smoked salmon|m||117,18,0,4.3,0,0,0.9,1200,26,0,7,3.3,2,11,0.85,18,175,0.3
+cod|Cod fillet|m||82,18,0,0.7,0,0,0.1,54,12,1,0.9,0.9,7,16,0.4,32,410,0.5
+prawn|Raw king prawns|m||85,20,0,0.5,0,0,0.1,200,0,0,0,1.1,19,64,0.2,22,110,1.3
+tuna|Tuna in spring water (drained)|m||116,26,0,0.8,0,0,0.2,320,17,0,1.7,2.5,4,11,1.5,27,240,0.8
+sardine|Sardines in tomato sauce|m||180,20,1.5,10,0,1,2.5,350,30,0,4.8,8.9,10,380,2.9,39,397,1.3
+egg|Eggs|d|50:egg|143,12.6,0.7,9.5,0,0.4,3.1,142,160,0,2,0.9,47,56,1.75,12,138,1.3
+ewhite|Egg whites|d||52,10.9,0.7,0.2,0,0.7,0,166,0,0,0,0.1,4,7,0.1,11,163,0
+tofu|Firm tofu|||144,15.8,2.8,8.7,2.3,0.6,1.3,14,0,0,0,0,29,350,2.7,58,237,1.6
+tempeh|Tempeh|||192,20,7.6,11,5,0,2.5,9,0,0,0,0.1,24,111,2.7,81,412,1.1
+greek|0% Greek yogurt|d||59,10.3,3.6,0.4,0,3.2,0.1,36,1,0,0,0.75,7,110,0.1,11,141,0.5
+cottage|Low-fat cottage cheese|d||81,10.5,4.8,2.3,0,4,1.2,308,20,0,0,0.5,13,111,0.2,9,125,0.5
+whey|Whey protein powder|d||400,78,8,6,0,5,3,200,0,0,0,1,0,500,1,150,600,2
+milk|Semi-skimmed milk|d||47,3.5,4.8,1.7,0,4.8,1.1,44,20,1,0,0.9,6,124,0,11,160,0.4
+amilk|Unsweetened almond milk|||13,0.4,0.3,1.1,0.2,0,0.1,70,0,0,0.75,0.38,0,120,0.2,6,70,0.1
+feta|Feta|d||264,14,4,21,0,4,15,1100,125,0,0.4,1.7,32,490,0.65,19,62,2.9
+parm|Parmesan|d||392,36,3,26,0,0.8,16,1500,207,0,0.5,1.2,7,1180,0.8,44,92,2.75
+mozz|Reduced-fat mozzarella|d||254,24,2.8,16,0,1,10,620,140,0,0.3,2.3,9,780,0.2,23,95,2.8
+ched|Mature cheddar|d||403,25,1.3,33,0,0.5,21,620,265,0,0.6,1.1,18,720,0.7,28,98,3.6
+hall|Halloumi|d||316,21,2,25,0,1,17,1100,200,0,0.3,1,10,710,0.3,30,90,3
+oats|Rolled oats|||379,13,60,7,10,1,1.2,2,0,0,0,0,56,54,4.7,177,429,4
+rice|White rice (dry)|||355,8,79,0.9,1.3,0.1,0.2,1,0,0,0,0,8,10,0.8,25,115,1.1
+brice|Brown rice (dry)|||355,7.5,73,2.7,3.5,0.8,0.5,4,0,0,0,0,20,23,1.5,143,223,2
+quinoa|Quinoa (dry)|||360,14,57,6,7,0,0.7,5,1,0,0,0,184,47,4.6,197,563,3.1
+pasta|Pasta (dry)|||355,13,70,1.5,3.2,2.7,0.3,6,0,0,0,0,18,21,1.3,53,223,1.4
+noodle|Rice noodles (dry)|||360,6,80,0.6,1.6,0,0.2,180,0,0,0,0,3,18,0.7,12,30,0.7
+cous|Wholewheat couscous (dry)|||350,13,68,1.5,6,0.5,0.3,10,0,0,0,0,20,24,1.1,44,166,0.8
+bread|Wholemeal bread|||247,13,41,3.4,7,4,0.7,450,0,0,0,0,50,107,2.5,75,250,1.8
+wrap|Wholemeal tortilla wrap||60:wrap|300,9,48,7.5,7,2.5,2.5,600,0,0,0,0,40,90,2.5,60,180,1
+rcake|Rice cakes||10:cake|387,8,80,3,4,0.5,0.6,30,0,0,0,0,20,11,1.5,130,290,2
+granola|Granola|||450,10,60,18,7,20,3,50,0,0,0,0,30,50,3,100,350,2.5
+spot|Sweet potato|||86,1.6,17,0.1,3,4.2,0,55,709,2.4,0,0,11,30,0.6,25,337,0.3
+pot|Potatoes|||77,2,16,0.1,2.2,0.8,0,6,0,19.7,0,0,15,12,0.8,23,425,0.3
+chick|Chickpeas (tinned, drained)|||120,7,16,2.6,5.4,0.3,0.3,240,1,0.5,0,0,40,40,1.3,30,120,0.9
+bean|Black or kidney beans (tinned)|||115,8,15,0.5,8,0.3,0.1,240,0,0,0,0,140,30,2,60,350,1
+lentil|Red lentils (dry)|||330,24,49,1.5,11,2,0.2,6,2,2,0,0,204,48,7.4,59,578,3.6
+banana|Banana||120:banana|89,1.1,20.2,0.3,2.6,12.2,0.1,1,3,8.7,0,0,20,5,0.3,27,358,0.15
+berry|Mixed berries|||50,0.8,10,0.4,3.5,7.5,0,1,3,30,0,0,20,15,0.5,15,120,0.2
+blue|Blueberries|||57,0.7,12,0.3,2.4,10,0,1,3,9.7,0,0,6,6,0.3,6,77,0.2
+straw|Strawberries|||32,0.7,6,0.3,2,4.9,0,1,1,58.8,0,0,24,16,0.4,13,153,0.1
+apple|Apple||150:apple|52,0.3,12,0.2,2.4,10.4,0,1,3,4.6,0,0,3,6,0.1,5,107,0
+mango|Mango|||60,0.8,13.4,0.4,1.6,13.7,0.1,1,54,36,0,0,43,11,0.2,10,168,0.1
+pine|Pineapple|||50,0.5,11.7,0.1,1.4,9.9,0,1,3,47.8,0,0,18,13,0.3,12,109,0.1
+lemon|Lemon or lime juice|||22,0.4,6.9,0.2,0.3,2.5,0,1,1,38.7,0,0,20,6,0.1,6,103,0
+dates|Medjool dates|||280,2.5,67,0.4,7,63,0,2,7,0,0,0,15,64,1,54,696,0.4
+honey|Honey|d||304,0.3,82,0,0.2,82,0,4,0,0.5,0,0,2,6,0.4,2,52,0.2
+maple|Maple syrup|||260,0,67,0.1,0,60,0,12,0,0,0,0,0,102,0.1,21,212,1.5
+choc|Dark chocolate (85%)|||598,7.8,19,49,11,14,29,20,2,0,0,0.3,0,73,11.9,228,715,3.3
+cocoa|Cocoa powder|||360,23,11,21,28,0.5,12,20,0,0,0,0,32,128,13.9,499,1524,6.8
+oil|Olive oil|||884,0,0,100,0,0,14,2,0,0,0,0,0,1,0.6,0,1,0
+butter|Butter|d||717,0.9,0.1,81,0,0.1,51,600,684,0,1,0.2,3,24,0,2,24,0.1
+pb|Peanut butter|||588,25,13,50,6,6,10,17,0,0,0,0,87,43,1.9,168,649,2.5
+almond|Almonds|||579,21,9,50,12.5,4.4,3.8,1,0,0,0,0,44,269,3.7,270,733,3.1
+walnut|Walnuts|||654,15.2,7,65,6.7,2.6,6.1,2,1,1.3,0,0,98,98,2.9,158,441,3.1
+chia|Chia seeds|||486,16.5,8,30.7,34.4,0,3.3,16,0,1.6,0,0,49,631,7.7,335,407,4.6
+avo|Avocado||150:avocado|160,2,2,14.7,6.7,0.7,2.1,7,7,10,0,0,81,12,0.55,29,485,0.6
+tahini|Tahini|||595,17,12,53.8,9.3,0.5,7.5,35,3,0,0,0,98,426,8.95,95,414,4.6
+coco|Light coconut milk|||73,0.7,2,7,0,1.5,6.5,20,0,0,0,0,10,5,0.9,20,90,0.2
+pesto|Green pesto|d||450,5,5,45,1.5,2,7,1000,100,3,0,0.2,20,150,1,30,150,0.6
+hummus|Hummus|||180,7.5,9,13,6,0.5,1.8,380,1,0,0,0,80,38,2.4,70,228,1.8
+mayo|Light mayonnaise|d||260,0.7,8,25,0,5,2.5,800,20,0,0.1,0.1,3,8,0.2,2,30,0.1
+spinach|Spinach|||23,2.9,1.6,0.4,2.2,0.4,0.1,79,469,28,0,0,194,99,2.7,79,558,0.5
+broc|Broccoli|||34,2.8,4,0.4,2.6,1.7,0,33,31,89,0,0,63,47,0.7,21,316,0.4
+pepper|Peppers|||31,1,4.6,0.3,2.1,4.2,0,4,157,128,0,0,46,7,0.4,12,211,0.25
+onion|Onion|||40,1.1,7.6,0.1,1.7,4.2,0,4,0,7.4,0,0,19,23,0.2,10,146,0.2
+garlic|Garlic||5:clove|149,6.4,31,0.5,2.1,1,0.1,17,0,31,0,0,3,181,1.7,25,401,1.2
+tomato|Tomatoes|||18,0.9,2.7,0.2,1.2,2.6,0,5,42,13.7,0,0,15,10,0.3,11,237,0.2
+ctom|Chopped tomatoes (tin)|||21,1.1,3.5,0.2,1,3,0,130,30,10,0,0,8,30,1,12,230,0.2
+cucumber|Cucumber|||15,0.7,3.1,0.1,0.5,1.7,0,2,5,2.8,0,0,7,16,0.3,13,147,0.2
+leaves|Mixed salad leaves|||15,1.4,1.5,0.2,1.3,0.8,0,28,370,9,0,0,38,36,0.9,13,194,0.2
+carrot|Carrot|||41,0.9,6.8,0.2,2.8,4.7,0,69,835,5.9,0,0,19,33,0.3,12,320,0.2
+courg|Courgette|||17,1.2,2.1,0.3,1,1.7,0.1,8,10,17.9,0,0,24,16,0.4,18,261,0.3
+mush|Mushrooms|||22,3.1,2.3,0.3,1,2,0,5,0,2.1,0.2,0.04,17,3,0.5,9,318,0.5
+gbean|Green beans|||31,1.8,4.3,0.2,2.7,3.3,0,6,35,12.2,0,0,33,37,1,25,211,0.2
+peas|Frozen peas|||77,5.2,9,0.4,4.5,5,0.1,5,105,18,0,0,59,24,1.5,22,153,0.7
+kale|Kale|||35,2.9,4.4,1.5,4.1,1,0.2,53,241,93,0,0,62,254,1.6,33,348,0.4
+corn|Sweetcorn|||86,3.3,16,1.4,2.7,6.3,0.3,15,9,6.8,0,0,42,2,0.5,37,270,0.5
+asp|Asparagus|||20,2.2,1.9,0.1,2.1,1.9,0,2,38,5.6,0,0,52,24,2.1,14,202,0.5
+cabbage|Cabbage|||25,1.3,3.3,0.1,2.5,3.2,0,18,5,36.6,0,0,43,40,0.5,12,170,0.2
+pakchoi|Pak choi|||13,1.5,1.2,0.2,1,1.2,0,65,223,45,0,0,66,105,0.8,19,252,0.2
+edam|Edamame beans|||121,11.9,3.7,5.2,5.2,2.2,0.6,6,15,6.1,0,0,311,63,2.3,64,436,1.4
+aub|Aubergine|||25,1,2.9,0.2,3,3.5,0,2,1,2.2,0,0,22,9,0.2,14,229,0.2
+sfveg|Stir-fry vegetable mix|||35,2,5,0.3,2.5,3,0,15,300,40,0,0,40,30,0.6,15,220,0.3
+olive|Olives|||145,1,0.5,15,3.3,0,2,1200,20,0,0,0,3,52,0.5,11,42,0
+soy|Light soy sauce|||53,8,4.9,0.6,0.8,0.4,0.1,5500,0,0,0,0,18,33,1.5,40,435,0.4
+sriracha|Sriracha|||93,1.9,19,0.9,2.2,15,0,2100,100,27,0,0,10,18,1.6,15,320,0.3
+curry|Thai green curry paste|||150,2,10,10,3,5,1,3000,100,5,0,0,10,50,2,20,200,0.3
+spice|Spices & dried herbs|||290,12,28,13,25,3,2,40,500,2,0,0,30,300,25,200,1500,3
+stock|Low-salt stock|||6,0.5,0.5,0.2,0,0.3,0.1,250,0,0,0,0,0,2,0,1,20,0
+salsa|Tomato salsa|||36,1.5,5,0.2,1.5,4,0,430,30,4,0,0,5,30,0.4,15,275,0.2
+mustard|Dijon mustard|||66,4.4,3.5,4,3.3,1,0.3,1100,3,1.5,0,0,7,63,1.6,48,152,0.6
+ginger|Fresh ginger|||80,1.8,16,0.8,2,1.7,0.2,13,0,5,0,0,11,16,0.6,43,415,0.3
+herbs|Fresh herbs|||23,2.1,0.9,0.5,2.8,0.9,0,46,337,27,0,0,62,67,1.8,26,521,0.5`;
+
+/* ---------- Recipes: name | type (b breakfast, l lunch, d dinner, s snack, x dessert) | minutes | ingredient:grams per serving | steps separated by ~ ---------- */
+const REC_TXT=`Overnight protein oats|b|5|oats:50 milk:150 greek:100 whey:15 berry:80 chia:10|Stir the oats, chia seeds and protein powder together in a jar or tub.~Pour in the milk and mix until no dry powder is left, then stir through the yogurt.~Cover and refrigerate overnight (at least 4 hours).~Top with the berries in the morning. Eat cold, or microwave for 2 minutes if you like it warm.
+Banana oat pancakes|b|15|oats:50 banana:120 egg:100 ewhite:60 berry:60 maple:10|Blend the oats, banana, eggs and egg whites until smooth.~Let the batter rest for 5 minutes so the oats thicken it.~Heat a non-stick pan over medium heat with a light spray of oil. Pour in small ladles and cook 2 minutes until bubbles form, then flip for 1 minute.~Stack and top with the berries and maple syrup.
+Spinach & feta egg-white omelette|b|10|ewhite:200 egg:50 spinach:60 feta:30 tomato:80 bread:40|Whisk the egg whites and whole egg with black pepper.~Wilt the spinach in a non-stick pan for 1 minute, then pour in the eggs.~Cook on medium-low, pulling the edges in, until almost set (3–4 minutes).~Crumble over the feta, fold in half and serve with sliced tomato and toast.
+Berry Greek yogurt parfait|b|5|greek:200 granola:30 blue:80 honey:10 walnut:10|Spoon half the yogurt into a glass or bowl.~Add half the granola and berries, then repeat the layers.~Finish with chopped walnuts and a drizzle of honey.
+Smoked salmon scrambled eggs|b|10|egg:150 ssalmon:50 bread:70 butter:5 spinach:30|Whisk the eggs with black pepper.~Melt the butter in a pan on low heat, add the eggs and stir slowly until softly set (about 3 minutes).~Take off the heat and fold through the smoked salmon strips.~Serve on toast with the spinach.
+Breakfast burrito|b|15|wrap:60 egg:100 ewhite:60 bean:60 salsa:40 ched:20 pepper:50|Soften the diced pepper in a non-stick pan for 3 minutes.~Add the whisked eggs and egg whites and scramble until just set.~Warm the beans in the microwave for 1 minute.~Fill the wrap with eggs, beans, salsa and cheese, roll tightly and toast seam-side down for 1 minute.
+Peanut butter banana smoothie|b|5|milk:250 banana:120 pb:20 whey:30 oats:30|Add everything to a blender with a few ice cubes.~Blend for 45–60 seconds until completely smooth.~Thin with a splash of water if it's too thick.
+Triple berry protein smoothie|b|5|amilk:250 berry:150 whey:30 greek:100 chia:10|Put the frozen berries, yogurt and protein powder in a blender.~Add the almond milk and chia seeds.~Blend until smooth and drink straight away.
+Shakshuka|b|25|egg:100 ctom:200 pepper:80 onion:50 garlic:5 spice:3 feta:20 oil:5 bread:50|Fry the onion and pepper in the oil for 5 minutes until soft.~Add the garlic, cumin and paprika, cook 1 minute, then pour in the tomatoes and simmer 8–10 minutes.~Make two wells and crack in the eggs. Cover and cook 5–7 minutes until the whites are set.~Crumble over the feta and serve with bread for dipping.
+Avocado & egg toast|b|10|bread:70 avo:60 egg:100 tomato:50 lemon:5 spice:1|Poach or fry the eggs (poach 3 minutes in simmering water for runny yolks).~Toast the bread and mash the avocado with lemon juice, salt and chilli flakes.~Spread on the avocado and top with the eggs and sliced tomato.
+Cottage cheese & pineapple bowl|b|3|cottage:200 pine:100 walnut:10 honey:5|Spoon the cottage cheese into a bowl.~Top with chopped pineapple and walnuts.~Drizzle with honey.
+Turkey & sweet potato hash|b|25|turkey:120 spot:150 pepper:60 onion:40 spinach:40 oil:5 egg:50|Dice the sweet potato into 1 cm cubes and microwave for 4 minutes to par-cook.~Fry the turkey mince in the oil, breaking it up, for 5 minutes.~Add the sweet potato, onion and pepper and fry 8 minutes until crisp at the edges.~Stir in the spinach, make a gap and fry the egg on top until set.
+Chocolate protein porridge|b|8|oats:60 milk:250 whey:25 cocoa:8 banana:60 pb:10|Simmer the oats in the milk for 4–5 minutes, stirring.~Take off the heat and stir in the cocoa and protein powder (adding powder off the heat stops it clumping).~Top with sliced banana and the peanut butter.
+Ham & veg egg muffins|b|25|egg:150 ewhite:100 pepper:50 spinach:30 ham:40 ched:15 onion:20|Heat the oven to 180°C (fan 160°C) and grease a 6-hole muffin tin.~Divide the chopped pepper, spinach, onion and ham between the holes.~Whisk the eggs and egg whites, pour over and sprinkle with cheese.~Bake 18–20 minutes until set. Keeps 4 days in the fridge.
+Tofu scramble on toast|b|15|tofu:150 spinach:50 mush:60 tomato:60 spice:3 oil:5 bread:50|Fry the sliced mushrooms in the oil for 4 minutes.~Crumble in the tofu, add turmeric, paprika and black pepper and cook 4 minutes.~Stir through the spinach and chopped tomato until wilted.~Serve on toast.
+Apple cinnamon baked oats|b|30|oats:50 apple:100 ewhite:60 greek:80 milk:80 spice:2 maple:8|Heat the oven to 190°C (fan 170°C).~Mix the oats, egg whites, yogurt, milk, cinnamon and maple syrup in a small ovenproof dish.~Fold in half the diced apple and scatter the rest on top.~Bake 22–25 minutes until set and golden.
+Mango chia pudding|b|5|chia:30 amilk:200 greek:100 mango:100 maple:5|Whisk the chia seeds into the almond milk and maple syrup. Stir again after 5 minutes so they don't clump.~Refrigerate at least 3 hours or overnight.~Layer with the yogurt and diced mango.
+Mushroom & cheddar omelette|b|10|egg:150 mush:80 ched:20 spinach:30 butter:5|Fry the sliced mushrooms in the butter for 4 minutes and set aside.~Pour the whisked eggs into the pan and cook on medium-low, pulling in the edges.~When almost set, add the mushrooms, spinach and cheese, fold and cook 1 more minute.
+Quinoa berry breakfast bowl|b|20|quinoa:50 milk:150 berry:80 almond:15 honey:8 greek:80|Rinse the quinoa and simmer in the milk with 50 ml water for 15 minutes until tender.~Let it stand 2 minutes to thicken.~Top with the yogurt, berries, chopped almonds and honey.
+Sweet potato & egg power plate|b|25|spot:200 egg:100 avo:50 spinach:40 oil:5|Cube the sweet potato, toss in the oil and air-fry or roast at 200°C for 18–20 minutes.~Fry or poach the eggs.~Serve on the spinach with sliced avocado, salt and chilli flakes.
+Light chicken Caesar wrap|l|20|chk:130 wrap:60 leaves:50 parm:10 mayo:15 greek:30 lemon:5|Season and grill or pan-fry the chicken for 6–7 minutes each side until cooked through, then slice.~Mix the mayo, yogurt, lemon juice and half the parmesan for a light Caesar dressing.~Toss the leaves in the dressing, add the chicken and remaining parmesan, then roll up in the wrap.
+Tuna & chickpea salad|l|10|tuna:120 chick:120 cucumber:80 tomato:80 onion:30 oil:10 lemon:15 herbs:5|Drain and rinse the chickpeas.~Chop the cucumber, tomatoes and red onion.~Toss everything with the tuna, olive oil, lemon juice, herbs, salt and pepper.
+Chicken burrito bowl|l|30|chk:150 rice:60 bean:80 corn:50 salsa:50 leaves:40 avo:40 lemon:10 spice:3|Cook the rice (about 12 minutes).~Rub the chicken with cumin, paprika and chilli and cook 6–7 minutes each side; slice.~Warm the beans and sweetcorn.~Build the bowl: rice, leaves, beans, corn, chicken, salsa and avocado, with a squeeze of lime.
+Greek chicken salad|l|20|chk:150 cucumber:80 tomato:100 feta:30 olive:20 onion:30 leaves:50 oil:8 lemon:10|Season the chicken with oregano, lemon and pepper; grill 6–7 minutes each side and slice.~Chop the cucumber, tomatoes and red onion.~Toss with the leaves, olives and feta, then dress with olive oil and lemon.
+Turkey chilli with rice|l|40|turkey:150 bean:100 ctom:200 onion:60 pepper:80 garlic:5 spice:6 rice:60|Brown the turkey in a dry non-stick pan for 5 minutes.~Add the onion, pepper and garlic and cook 5 minutes.~Stir in chilli powder, cumin and paprika, then the tomatoes and beans. Simmer 20 minutes.~Serve with the rice. Batch-cook and freeze extra portions.
+Salmon poke bowl|l|20|salmon:130 rice:70 edam:60 cucumber:60 carrot:40 avo:40 soy:10 oil:3 ginger:3|Cook the rice and let it cool slightly.~Bake the salmon at 200°C for 12 minutes (or use sushi-grade raw salmon), then flake or cube.~Mix the soy sauce, sesame oil and grated ginger.~Arrange the rice, salmon, edamame, cucumber, carrot and avocado; drizzle with the dressing.
+Red lentil & vegetable soup|l|35|lentil:60 carrot:80 onion:60 ctom:150 courg:80 stock:400 spice:4 oil:5 bread:40|Soften the onion and carrot in the oil for 5 minutes.~Add cumin and smoked paprika, then the lentils, courgette, tomatoes and stock.~Simmer 20–25 minutes until the lentils break down.~Blend half for a thicker soup and serve with bread.
+Prawn & rice noodle salad|l|15|prawn:150 noodle:60 carrot:50 cucumber:60 pepper:50 herbs:10 lemon:15 soy:10 sriracha:5 honey:5|Soak or boil the noodles as the pack says, then rinse in cold water.~Cook the prawns in a hot pan for 2–3 minutes until pink.~Whisk the lime juice, soy, sriracha and honey.~Toss the noodles, shredded veg, herbs and prawns in the dressing.
+Halloumi, quinoa & roasted veg|l|35|quinoa:60 hall:60 courg:100 pepper:100 onion:50 oil:8 lemon:10 spinach:30|Roast the chopped courgette, pepper and red onion in the oil at 200°C for 25 minutes.~Meanwhile simmer the quinoa for 15 minutes and drain.~Slice and dry-fry the halloumi for 2 minutes each side.~Toss the quinoa, veg and spinach with lemon juice and top with the halloumi.
+Chicken pesto pasta salad|l|20|pasta:70 chk:130 pesto:20 tomato:100 spinach:40 parm:10|Cook the pasta, drain and cool under cold water.~Cook and slice the chicken (or use leftover cooked chicken).~Toss everything with the pesto and halved cherry tomatoes.~Top with parmesan. Keeps 3 days in the fridge.
+Hummus & crunchy veg wrap|l|10|wrap:60 hummus:60 carrot:50 cucumber:50 pepper:50 spinach:30 feta:20|Spread the hummus over the wrap.~Add grated carrot, sliced cucumber and pepper, spinach and crumbled feta.~Roll tightly and cut in half.
+Chicken egg fried rice|l|20|rice:70 chk:120 egg:50 peas:60 sfveg:100 soy:15 oil:7 garlic:5 ginger:3|Cook the rice ahead and chill it (cold rice fries best).~Stir-fry the diced chicken in the oil for 5 minutes.~Add the garlic, ginger, veg and peas and cook 3 minutes.~Push to one side, scramble the egg, then add the rice and soy and toss for 3 minutes on high heat.
+Tofu & edamame noodle bowl|l|20|tofu:150 noodle:60 edam:60 pakchoi:80 carrot:40 soy:15 ginger:4 garlic:5 oil:7 sriracha:5|Press the tofu dry, cube it and fry in the oil for 8 minutes until golden.~Cook the noodles as the pack says.~Stir-fry the garlic, ginger, pak choi, carrot and edamame for 3 minutes.~Toss in the noodles, tofu, soy and sriracha.
+Tuna melt toastie|l|10|bread:80 tuna:100 mayo:15 ched:25 onion:15 tomato:40|Mix the tuna with the mayo and finely chopped red onion.~Fill the bread with the tuna, sliced tomato and grated cheese.~Toast in a dry pan or sandwich press for 3 minutes each side until the cheese melts.
+Chicken noodle soup|l|25|chk:130 noodle:50 carrot:60 pakchoi:60 stock:450 ginger:4 garlic:5 soy:10|Bring the stock to a simmer with sliced ginger and garlic.~Add the whole chicken breast and poach 12 minutes, then shred it.~Add the noodles and sliced carrot for 4 minutes, then the pak choi for 1 minute.~Return the chicken, season with soy and serve.
+Mediterranean couscous bowl|l|15|cous:60 chick:100 cucumber:60 tomato:80 feta:30 olive:15 herbs:5 lemon:15 oil:8|Pour 90 ml boiling water over the couscous, cover for 5 minutes, then fluff with a fork.~Chop the cucumber and tomatoes.~Mix everything with the olive oil, lemon juice and herbs.~Top with crumbled feta.
+Cajun chicken & brown rice|l|30|chk:150 brice:70 pepper:80 onion:50 spice:5 oil:7 corn:40|Cook the brown rice (about 25 minutes).~Coat the chicken in Cajun spice and cook 6–7 minutes each side.~Fry the sliced pepper and onion in the oil until charred, then add the sweetcorn.~Serve the sliced chicken over the rice and veg.
+Sardines & tomatoes on toast|l|10|sardine:100 bread:80 tomato:80 lemon:5 herbs:3 onion:15|Toast the bread.~Top with sliced tomato and finely sliced red onion.~Lay the sardines on top, squeeze over lemon and add herbs and black pepper.
+Sweet potato & black bean quesadilla|l|25|wrap:120 bean:80 spot:100 ched:30 salsa:40 spice:3|Microwave the diced sweet potato for 5 minutes until soft, then mash with the beans and spices.~Spread over one wrap, add the cheese and top with the second wrap.~Dry-fry 3 minutes each side until crisp. Cut into wedges and serve with salsa.
+Chicken satay slaw salad|l|20|chk:140 cabbage:80 carrot:60 cucumber:60 pb:20 soy:10 lemon:10 honey:5 sriracha:5 herbs:5|Grill the chicken 6–7 minutes each side and slice.~Whisk the peanut butter, soy, lime, honey, sriracha and 2 tbsp warm water into a sauce.~Shred the cabbage, carrot and cucumber.~Toss the slaw with half the sauce, top with the chicken and drizzle over the rest.
+Cod fish tacos|l|20|cod:150 wrap:90 cabbage:60 greek:40 lemon:10 salsa:40 spice:3 avo:40|Season the cod with paprika and cumin and bake at 200°C for 10–12 minutes.~Mix the yogurt with lime juice and a pinch of salt.~Warm the tortillas, then fill with shredded cabbage, flaked cod, salsa, avocado and the lime yogurt.
+Broccoli & pea soup|l|25|broc:150 peas:80 onion:50 stock:400 garlic:5 ched:20 greek:40 oil:5 bread:40|Soften the onion and garlic in the oil for 4 minutes.~Add the broccoli and stock, simmer 8 minutes, then add the peas for 2 minutes.~Blend until smooth and stir in the yogurt.~Serve topped with grated cheddar, with bread on the side.
+Chicken shawarma bowl|l|30|thigh:150 rice:60 cucumber:60 tomato:60 onion:20 greek:60 garlic:3 spice:5 leaves:40 lemon:10|Marinate the chicken in half the yogurt with cumin, paprika, cinnamon, garlic and lemon (10 minutes or overnight).~Grill or air-fry at 200°C for 18–20 minutes, then slice.~Mix the remaining yogurt with a little garlic for a sauce.~Serve over rice with the salad and garlic yogurt.
+Tuna Niçoise salad|l|25|tuna:100 egg:100 pot:150 gbean:80 tomato:80 olive:15 leaves:40 oil:8 mustard:5 lemon:10|Boil the potatoes 12–15 minutes, adding the green beans for the last 4 minutes.~Boil the eggs for 8 minutes, cool and halve.~Whisk the oil, mustard and lemon.~Arrange the leaves, potatoes, beans, tomatoes, olives, tuna and eggs; drizzle with the dressing.
+Tempeh Buddha bowl|l|35|tempeh:120 quinoa:50 kale:50 spot:120 carrot:40 tahini:15 lemon:10 oil:5|Roast the cubed sweet potato and tempeh in the oil at 200°C for 25 minutes.~Simmer the quinoa for 15 minutes.~Massage the kale with a little lemon juice.~Thin the tahini with lemon and water, then build the bowl and drizzle.
+Lemon herb chicken traybake|d|40|chk:170 pot:200 broc:100 carrot:80 oil:10 lemon:10 garlic:5 herbs:5|Heat the oven to 200°C (fan 180°C).~Toss the chopped potatoes and carrots in half the oil and roast 15 minutes.~Add the chicken rubbed with the rest of the oil, garlic, lemon and herbs; roast 20 minutes more.~Add the broccoli for the last 10 minutes. The chicken should reach 75°C in the middle.
+Teriyaki salmon with rice & greens|d|25|salmon:150 rice:70 pakchoi:100 soy:15 honey:10 ginger:4 garlic:5 oil:3|Mix the soy, honey, grated ginger and garlic for the glaze.~Bake the salmon at 200°C for 10 minutes, brush with glaze and bake 3 minutes more.~Cook the rice and stir-fry the pak choi in the sesame oil for 2 minutes.~Serve the salmon on the rice with the greens and remaining glaze.
+Lean beef bolognese|d|40|beef:150 pasta:80 ctom:200 onion:60 carrot:50 mush:60 garlic:5 parm:10 spice:2|Brown the beef in a dry pan for 5 minutes.~Add the diced onion, carrot, mushrooms and garlic and cook 5 minutes.~Add the tomatoes and oregano and simmer 20 minutes.~Serve over the pasta with parmesan.
+Light Thai green chicken curry|d|30|chk:150 coco:120 curry:20 gbean:80 pepper:60 rice:70 lemon:5 herbs:5|Fry the curry paste in a hot pan for 1 minute.~Add the sliced chicken and cook 5 minutes.~Pour in the coconut milk, add the green beans and pepper and simmer 10 minutes.~Finish with lime and coriander and serve with rice.
+Chicken fajitas|d|25|chk:150 wrap:120 pepper:120 onion:60 spice:6 oil:7 salsa:40 greek:40 leaves:30|Slice the chicken, peppers and onion into strips and toss with the oil and fajita spice.~Cook in a very hot pan for 8–10 minutes until the chicken is cooked and the veg charred.~Warm the wraps and fill with the chicken, salsa, yogurt and leaves.
+Steak with sweet potato wedges|d|35|steak:180 spot:220 asp:100 oil:8 spice:3 garlic:3|Cut the sweet potato into wedges, toss in half the oil and paprika and roast at 210°C for 25–30 minutes.~Bring the steak to room temperature, season well and sear in a very hot pan 2–3 minutes each side for medium-rare.~Rest the steak 5 minutes while you pan-fry the asparagus with the garlic.~Slice and serve.
+Turkey meatballs in tomato sauce|d|40|turkey:160 oats:15 egg:25 ctom:200 onion:50 garlic:5 spinach:40 pasta:70 parm:10 spice:3|Mix the turkey, oats, half a beaten egg, half the garlic and the herbs; roll into 8 balls.~Brown the meatballs in a non-stick pan for 6 minutes.~Add the onion, remaining garlic and tomatoes; simmer 15 minutes, stirring in the spinach at the end.~Serve over pasta with parmesan.
+Prawn noodle stir-fry|d|20|prawn:180 noodle:70 sfveg:200 soy:15 garlic:5 ginger:5 sriracha:5 honey:5 oil:7|Cook the noodles as the pack says and drain.~Stir-fry the garlic and ginger in the oil for 30 seconds, then the veg for 3 minutes.~Add the prawns and cook 2–3 minutes until pink.~Toss in the noodles, soy, sriracha and honey.
+Cod with tomato & chickpea stew|d|30|cod:180 chick:120 ctom:200 spinach:60 onion:50 garlic:5 spice:4 oil:7 bread:40|Soften the onion and garlic in the oil, then add smoked paprika and cumin.~Add the tomatoes and chickpeas and simmer 10 minutes.~Nestle the cod into the stew, cover and cook 8–10 minutes until it flakes.~Stir the spinach in around the fish and serve with bread.
+Light chicken tikka masala|d|40|chk:160 greek:60 ctom:180 onion:60 garlic:5 ginger:5 spice:8 rice:70 herbs:5 oil:7|Marinate the chicken pieces in half the yogurt and half the spices for 15 minutes or more.~Grill or air-fry the chicken at 200°C for 12 minutes.~Fry the onion, garlic and ginger in the oil, add the remaining spices, then the tomatoes; simmer 10 minutes and blend.~Add the chicken, stir in the rest of the yogurt off the heat and serve with rice and coriander.
+Chilli con carne|d|45|beef:150 bean:100 ctom:200 onion:60 pepper:80 garlic:5 spice:6 rice:70 greek:30|Brown the beef with the onion for 6 minutes.~Add the pepper, garlic and spices and cook 2 minutes.~Add the tomatoes and beans and simmer 25 minutes until thick.~Serve with rice and a spoon of yogurt instead of soured cream.
+Pork tenderloin with apples|d|35|pork:170 apple:100 pot:200 gbean:100 mustard:10 oil:7 herbs:3|Heat the oven to 200°C. Boil the potatoes for 15 minutes.~Brown the pork all over in the oil, then roast with the apple wedges for 15–18 minutes.~Rest the pork 5 minutes, then slice.~Serve with crushed potatoes, green beans and mustard.
+Pesto salmon with new potatoes|d|30|salmon:150 pot:200 asp:100 pesto:15 lemon:10|Boil the new potatoes for 15 minutes.~Spread the pesto over the salmon and bake at 200°C for 12–14 minutes with the asparagus alongside.~Squeeze over lemon and serve.
+Chickpea & spinach curry|d|30|chick:200 ctom:200 coco:80 spinach:80 onion:60 garlic:5 ginger:5 spice:8 rice:70 oil:7|Fry the onion in the oil for 5 minutes, then add the garlic, ginger and curry spices for 1 minute.~Add the tomatoes, coconut milk and chickpeas and simmer 15 minutes.~Stir in the spinach until wilted and serve with rice.
+Beef & broccoli stir-fry|d|20|steak:160 broc:150 rice:70 soy:15 garlic:5 ginger:5 honey:8 oil:7|Slice the steak thinly against the grain.~Sear it in the hot oil for 2 minutes and remove.~Stir-fry the broccoli with the garlic, ginger and 2 tbsp water for 4 minutes.~Return the beef with the soy and honey, toss for 1 minute and serve on rice.
+Chicken & mushroom risotto|d|40|rice:75 chk:140 mush:120 onion:50 stock:400 parm:15 garlic:5 spinach:40 oil:5|Fry the diced chicken in the oil until browned, then remove.~Soften the onion, garlic and mushrooms, then stir in the rice (risotto rice is best) for 1 minute.~Add hot stock a ladle at a time, stirring, for 18–20 minutes until creamy.~Return the chicken and stir in the spinach and parmesan.
+Turkey burger & sweet potato fries|d|35|turkey:150 bread:70 leaves:30 tomato:50 onion:20 spot:180 oil:7 mustard:10 ched:20|Cut the sweet potato into fries, toss in the oil and air-fry or roast at 210°C for 20–25 minutes.~Season the turkey and shape into a patty; cook 5–6 minutes each side.~Add the cheese for the last minute to melt.~Serve in a wholemeal bun with the leaves, tomato, onion and mustard.
+Sticky tofu stir-fry|d|25|tofu:180 sfveg:200 rice:70 soy:15 maple:8 garlic:5 ginger:5 oil:8 sriracha:5|Press the tofu, cube and fry in the oil until golden on all sides (8 minutes).~Add the garlic, ginger and veg and stir-fry 3 minutes.~Stir in the soy, maple syrup and sriracha and toss until sticky.~Serve over rice.
+Turkey stuffed peppers|d|45|pepper:300 turkey:130 rice:40 ctom:120 onion:40 mozz:30 spice:4 garlic:3|Heat the oven to 190°C. Halve and deseed the peppers and bake 10 minutes. Cook the rice.~Brown the turkey with the onion and garlic, then add the spices, tomatoes and cooked rice.~Fill the peppers, top with mozzarella and bake 20 minutes.
+Lemon garlic prawn linguine|d|20|pasta:80 prawn:160 garlic:8 lemon:15 spinach:60 tomato:100 oil:10 parm:10 herbs:3|Cook the pasta, keeping a cup of the cooking water.~Gently fry the garlic in the oil for 1 minute, then add the prawns and tomatoes for 3 minutes.~Toss in the pasta, spinach, lemon juice and a splash of pasta water.~Finish with parmesan and herbs.
+Salmon & veg traybake|d|35|salmon:150 spot:150 broc:100 onion:50 pepper:80 oil:7 spice:3|Roast the cubed sweet potato, onion and pepper in the oil and paprika at 200°C for 15 minutes.~Add the salmon and broccoli and roast 12–14 minutes more.~Squeeze over lemon if you have some and serve.
+Honey mustard chicken traybake|d|45|thigh:180 pot:180 carrot:80 onion:50 courg:80 honey:10 mustard:10 oil:8|Mix the honey, mustard and half the oil and coat the chicken.~Toss the veg in the rest of the oil and roast at 200°C for 15 minutes.~Add the chicken and roast 25–30 minutes until golden and cooked through.
+Cod with crushed peas & potatoes|d|25|cod:180 pot:200 peas:120 lemon:10 butter:7 herbs:3|Boil the potatoes 15 minutes, adding the peas for the last 3 minutes.~Bake or pan-fry the cod for 8–10 minutes.~Roughly crush the potatoes and peas with the butter, lemon and herbs, and serve with the cod.
+Lentil bolognese|d|40|lentil:70 pasta:80 ctom:200 onion:60 carrot:60 mush:80 garlic:5 spice:3 oil:7|Soften the onion, carrot, mushrooms and garlic in the oil for 8 minutes.~Add the lentils, tomatoes, herbs and 300 ml water.~Simmer 20–25 minutes until the lentils are soft and the sauce is thick.~Serve over the pasta.
+Kung pao-style chicken|d|25|chk:160 pepper:100 courg:80 rice:70 soy:15 honey:8 sriracha:8 garlic:5 ginger:4 oil:7 almond:10|Dice the chicken and stir-fry in the oil for 5 minutes.~Add the pepper, courgette, garlic and ginger and cook 3 minutes.~Stir in the soy, honey and sriracha with 2 tbsp water and bubble until glossy.~Top with chopped nuts and serve with rice.
+Beef kofta with tzatziki & couscous|d|30|beef:150 onion:30 spice:5 cous:60 greek:80 cucumber:80 garlic:3 herbs:5 tomato:80 lemon:10|Mix the beef with grated onion, cumin, coriander and cinnamon; shape onto skewers or into small sausages.~Grill 10–12 minutes, turning.~Make the couscous with 90 ml boiling water.~Mix the yogurt, grated cucumber, garlic and mint for tzatziki and serve with a tomato salad.
+Sweet potato & black bean chilli|d|40|spot:200 bean:150 ctom:200 onion:60 pepper:80 garlic:5 spice:6 rice:50 avo:40 oil:5|Fry the onion and pepper in the oil for 5 minutes, then add the garlic and spices.~Add the diced sweet potato, beans, tomatoes and 150 ml water.~Simmer 25 minutes until the sweet potato is tender.~Serve with rice and avocado.
+Light chicken pad Thai|d|25|noodle:70 chk:140 egg:50 carrot:50 cabbage:60 pb:10 soy:15 lemon:15 honey:8 sriracha:5 herbs:5 oil:7|Soak the noodles as the pack says.~Mix the peanut butter, soy, lime, honey and sriracha for the sauce.~Stir-fry the chicken in the oil for 5 minutes, add the veg for 2 minutes, then scramble in the egg.~Add the noodles and sauce and toss for 2 minutes. Top with herbs.
+Pesto chicken & Mediterranean veg|d|35|chk:160 quinoa:60 courg:100 aub:100 pepper:80 pesto:15 oil:5|Roast the chopped courgette, aubergine and pepper in the oil at 200°C for 25 minutes.~Simmer the quinoa for 15 minutes.~Grill the chicken, slice and toss with the pesto.~Serve on the quinoa and veg.
+Chicken & prawn jambalaya|d|40|chk:100 prawn:80 rice:70 pepper:80 onion:50 ctom:150 stock:200 spice:5 garlic:5 oil:7|Brown the diced chicken in the oil, then add the onion, pepper and garlic for 4 minutes.~Stir in the Cajun spice and rice, then the tomatoes and stock.~Cover and simmer 18 minutes, adding the prawns for the last 4 minutes.
+Turkey cottage pie|d|55|turkey:150 pot:250 carrot:60 peas:50 onion:50 ctom:100 stock:150 milk:40 ched:15|Boil the potatoes 15 minutes and mash with the milk.~Brown the turkey with the onion and carrot, add the tomatoes and stock and simmer 15 minutes. Stir in the peas.~Spoon into a dish and top with the mash and cheese.~Bake at 200°C for 20 minutes until golden.
+Creamy salmon & broccoli pasta|d|25|pasta:80 salmon:130 broc:120 greek:60 lemon:10 garlic:5 parm:10 spinach:30|Cook the pasta, adding the broccoli for the last 4 minutes.~Bake or pan-fry the salmon and flake it.~Mix the yogurt, lemon, garlic and parmesan, then toss with the drained pasta, spinach and salmon off the heat so the yogurt doesn't split.
+Moroccan chickpea tagine|d|40|chick:180 cous:60 carrot:80 courg:80 ctom:200 onion:50 dates:15 spice:6 oil:7 herbs:5|Soften the onion in the oil, then add ras el hanout (or cumin and cinnamon).~Add the carrots, courgette, chickpeas, tomatoes, chopped dates and 150 ml water. Simmer 25 minutes.~Serve over couscous with herbs.
+Garlic steak & mushrooms|d|30|steak:180 mush:150 butter:8 garlic:6 pot:200 gbean:100|Boil the potatoes 15 minutes and the green beans for 4.~Sear the steak in a hot pan 2–3 minutes each side and rest it.~In the same pan fry the mushrooms in the butter and garlic for 5 minutes.~Slice the steak and serve with the mushrooms, potatoes and beans.
+Light chicken enchiladas|d|40|chk:140 wrap:120 bean:60 ctom:150 onion:40 spice:5 mozz:30 greek:30|Cook the diced chicken with the onion and spices, then add the beans and half the tomatoes.~Fill and roll the wraps and place in a dish seam-side down.~Pour over the rest of the tomatoes, top with mozzarella and bake at 200°C for 15–20 minutes.~Serve with yogurt.
+Peanut butter protein balls|s|10|oats:30 pb:15 whey:15 honey:10 choc:8 chia:5|Mix everything in a bowl with 1–2 tbsp water until it holds together.~Roll into 3 balls.~Chill 20 minutes. Keeps in the fridge for 5 days.
+Apple & peanut butter|s|2|apple:150 pb:20|Core and slice the apple.~Serve with the peanut butter for dipping.
+Chilli-lime edamame|s|5|edam:150 spice:1 lemon:5|Boil or microwave the edamame for 3–4 minutes.~Drain and toss with chilli flakes, sea salt and lime juice.
+Hummus & veg sticks|s|5|hummus:60 carrot:80 cucumber:80 pepper:80|Cut the carrot, cucumber and pepper into sticks.~Serve with the hummus.
+Tuna rice cakes|s|5|rcake:20 tuna:80 mayo:10 cucumber:30|Mix the tuna with the mayo and black pepper.~Spread over the rice cakes and top with cucumber slices.
+Greek yogurt, honey & walnuts|s|2|greek:170 honey:10 walnut:15|Spoon the yogurt into a bowl.~Top with chopped walnuts and the honey.
+Boiled eggs & cherry tomatoes|s|12|egg:100 spice:1 tomato:80|Boil the eggs for 8 minutes, then cool in cold water and peel.~Halve and sprinkle with salt, pepper and paprika. Serve with the tomatoes.
+Post-workout recovery shake|s|2|whey:30 milk:300 banana:120|Blend everything with ice for 30 seconds.~Drink within a couple of hours of training.
+Crunchy roasted chickpeas|s|30|chick:120 oil:5 spice:3|Heat the oven to 200°C. Pat the chickpeas very dry.~Toss with the oil and spices and roast 25–30 minutes, shaking halfway, until crunchy.~Cool before eating; they crisp up more as they cool.
+Dark chocolate trail mix|s|2|almond:15 walnut:10 choc:10 dates:15|Chop the dates and chocolate.~Mix with the nuts and portion into a small tub.
+Smoked salmon cucumber bites|s|10|cucumber:120 ssalmon:50 cottage:50 lemon:3 herbs:2|Slice the cucumber into thick rounds.~Top each with a little cottage cheese and a fold of smoked salmon.~Finish with lemon, black pepper and dill.
+Peanut butter banana toast|s|3|bread:40 pb:15 banana:60 spice:1|Toast the bread and spread with the peanut butter.~Top with sliced banana and a pinch of cinnamon.
+Chocolate protein mousse|x|5|greek:200 cocoa:10 whey:15 maple:10 berry:50|Whisk the yogurt, cocoa, protein powder and maple syrup until smooth and thick.~Chill 10 minutes if you have time.~Top with the berries.
+Frozen yogurt berry bark|x|10|greek:150 berry:80 honey:10 choc:10 almond:10|Mix the yogurt and honey and spread 1 cm thick on a lined tray.~Scatter over the berries, chopped chocolate and almonds.~Freeze 2 hours or more, then snap into pieces.
+Baked cinnamon apple|x|30|apple:180 oats:15 walnut:10 maple:8 spice:2 greek:80|Heat the oven to 190°C. Core the apple and score the skin round the middle.~Mix the oats, walnuts, cinnamon and maple syrup and pack into the apple.~Bake 25 minutes until soft and serve with the yogurt.
+Protein mug brownie|x|5|whey:25 cocoa:10 oats:20 egg:50 milk:40 choc:8 maple:8|Whisk everything except the chocolate in a large mug.~Push the chocolate pieces into the middle.~Microwave 60–75 seconds until just set (it firms up as it cools).
+Chocolate banana nice cream|x|5|banana:200 pb:10 cocoa:5 amilk:40|Freeze sliced ripe bananas for at least 4 hours.~Blend with the cocoa, peanut butter and almond milk, scraping down, until it looks like soft-serve.~Eat straight away, or freeze 30 minutes for scoops.
+Mango lime frozen yogurt|x|5|mango:200 lemon:10 greek:100 honey:5|Blend the frozen mango, yogurt, lime juice and honey until smooth.~Eat as soft-serve or freeze 30 minutes.
+Dark chocolate strawberries|x|15|straw:150 choc:20|Melt the chocolate in 20-second bursts in the microwave.~Dip the strawberries and place on baking paper.~Chill 10 minutes until set.
+Chocolate chia pudding|x|5|chia:30 amilk:200 cocoa:8 maple:10 berry:50|Whisk the chia, cocoa, maple syrup and almond milk. Stir again after 5 minutes.~Refrigerate at least 3 hours.~Top with the berries.`;
+
+const ING={};
+ING_TXT.trim().split('\n').forEach(l=>{const [id,name,fl,u,nums]=l.split('|');ING[id]={name,fl,u:u?u.split(':'):null,v:nums.split(',').map(Number)}});
+const TL={b:'Breakfast',l:'Lunch',d:'Dinner',s:'Snack',x:'Dessert'};
+const RECIPES=REC_TXT.trim().split('\n').map((l,i)=>{
+ const [name,type,mins,ings,steps]=l.split('|');
+ const items=ings.trim().split(/\s+/).map(s=>{const [id,g]=s.split(':');return{id,g:+g}});
+ const n=new Array(18).fill(0);
+ items.forEach(it=>ING[it.id].v.forEach((x,k)=>{n[k]+=x*it.g/100}));
+ const meat=items.some(it=>ING[it.id].fl.includes('m'));
+ const animal=items.some(it=>/[md]/.test(ING[it.id].fl));
+ const hp=n[1]>=30||n[1]*4/n[0]>=0.3;
+ const text=(name+' '+items.map(it=>ING[it.id].name).join(' ')).toLowerCase();
+ return{i,name,type,mins:+mins,items,steps:steps.split('~'),n,veg:!meat,vegan:!animal,hp,lc:n[2]<=20,text};
+});
+const MICRO=[['Fibre',4,30,'g'],['Sugars',5,90,'g'],['Saturated fat',6,20,'g'],['Salt',7,6,'g',v=>v*2.5/1000],['Vitamin A',8,800,'µg'],['Vitamin C',9,80,'mg'],['Vitamin D',10,5,'µg'],['Vitamin B12',11,2.5,'µg'],['Folate',12,200,'µg'],['Calcium',13,800,'mg'],['Iron',14,14,'mg'],['Magnesium',15,375,'mg'],['Potassium',16,2000,'mg'],['Zinc',17,10,'mg']];
+
+/* ---------- Gym library ---------- */
+const TYPES={push:'Push',pull:'Pull',legs:'Legs',upper:'Upper',lower:'Lower',full:'Full body',chest:'Chest',back:'Back',shoulders:'Shoulders',arms:'Arms',glutes:'Glutes',abs:'Abs',cardio:'Cardio',hiit:'HIIT',mobility:'Mobility'};
+const SHORT={push:'Push',pull:'Pull',legs:'Legs',upper:'Upper',lower:'Lower',full:'Full',chest:'Chest',back:'Back',shoulders:'Delts',arms:'Arms',glutes:'Glutes',abs:'Abs',cardio:'Cardio',hiit:'HIIT',mobility:'Mobility'};
+const EX={
+push:[['Barbell bench press','C','Shoulder blades squeezed, lower to mid-chest, feet planted'],['Seated dumbbell shoulder press','C','Elbows slightly forward, press to just short of lockout'],['Incline dumbbell press','C','Bench at 30°, control the stretch at the bottom'],['Cable chest fly','I','Soft elbows, squeeze the hands together'],['Dumbbell lateral raise','I','Lead with the elbows, stop at shoulder height'],['Triceps rope pushdown','I','Elbows pinned, spread the rope at the bottom'],['Overhead cable triceps extension','I','Full stretch behind the head']],
+pull:[['Lat pulldown or pull-ups','C','Drive elbows down to your back pockets'],['Barbell bent-over row','C','Flat back, pull to the lower ribs'],['Seated cable row','C','Chest tall, pause with shoulder blades together'],['Face pull','I','Pull to eye level, thumbs back'],['Rear-delt fly','I','Light weight, slow, no swinging'],['EZ-bar curl','I','Elbows still, full stretch at the bottom'],['Dumbbell hammer curl','I','Neutral grip, control the lowering']],
+legs:[['Barbell back squat','C','Brace hard, hips and knees bend together, depth to parallel'],['Romanian deadlift','C','Soft knees, push hips back, bar close to legs'],['Leg press','C','Feet shoulder width, don’t lock out the knees'],['Walking lunges','C','Long stride, back knee kisses the floor'],['Lying leg curl','I','Hips down, squeeze at the top'],['Leg extension','I','Pause 1 second at the top'],['Standing calf raise','I','Full stretch, pause at the top']],
+upper:[['Barbell bench press','C','Shoulder blades squeezed, bar to mid-chest'],['Barbell bent-over row','C','Flat back, pull to the lower ribs'],['Standing overhead press','C','Squeeze glutes, press the bar in a straight line'],['Lat pulldown','C','Elbows to back pockets'],['Dumbbell lateral raise','I','Lead with the elbows'],['Dumbbell curl','I','No swinging'],['Triceps rope pushdown','I','Elbows pinned']],
+lower:[['Barbell back squat','C','Brace, sit between your hips'],['Romanian deadlift','C','Hips back, flat back'],['Bulgarian split squat','C','Rear foot on bench, front shin fairly upright'],['Barbell hip thrust','C','Chin tucked, squeeze glutes at the top'],['Lying leg curl','I','Control the lowering'],['Seated calf raise','I','Slow and full range']],
+full:[['Barbell back squat','C','Brace and hit depth'],['Barbell bench press','C','Controlled reps'],['Barbell bent-over row','C','Flat back'],['Romanian deadlift','C','Hips back'],['Standing overhead press','C','Ribs down, glutes tight'],['Plank','T','Straight line from head to heels']],
+chest:[['Barbell bench press','C','Shoulder blades squeezed'],['Incline dumbbell press','C','30° bench'],['Weighted dips','C','Lean forward slightly for chest'],['Cable chest fly','I','Squeeze in the middle'],['Push-ups','I','Body in one line, chest to the floor']],
+back:[['Deadlift','C','Bar over mid-foot, push the floor away'],['Pull-ups (assisted if needed)','C','Full hang to chin over bar'],['Chest-supported row','C','Pause at the top'],['Single-arm dumbbell row','C','Pull to the hip'],['Straight-arm pulldown','I','Arms straight, lats only'],['Face pull','I','Thumbs back']],
+shoulders:[['Standing overhead press','C','Glutes tight, press straight up'],['Arnold press','C','Rotate as you press'],['Dumbbell lateral raise','I','Lead with the elbows'],['Cable lateral raise','I','Constant tension'],['Rear-delt fly','I','Light and strict'],['Dumbbell shrug','I','Straight up, pause at the top']],
+arms:[['Close-grip bench press','C','Elbows tucked'],['EZ-bar curl','I','Elbows still'],['EZ-bar skull crusher','I','Lower to the forehead slowly'],['Incline dumbbell curl','I','Full stretch'],['Triceps rope pushdown','I','Spread the rope'],['Dumbbell hammer curl','I','Neutral grip']],
+glutes:[['Barbell hip thrust','C','Pause and squeeze at the top'],['Romanian deadlift','C','Push the hips back'],['Bulgarian split squat','C','Lean slightly forward for glutes'],['Cable kickback','I','Kick back and slightly out'],['Hip abduction machine','I','Lean forward slightly'],['Glute bridge hold','T','Squeeze glutes hard']],
+abs:[['Hanging knee raise','I','Curl the hips up, no swinging'],['Cable crunch','I','Crunch the ribs to the hips'],['Dead bug','I','Lower back pressed into the floor'],['Russian twist','I','Rotate from the ribs'],['Ab wheel rollout','I','Only roll as far as you can keep your back flat'],['Plank','T','Glutes and abs tight'],['Side plank (each side)','T','Hips high']],
+cardio:[['Incline treadmill walk','K','Steady pace, 10–12% incline, able to talk',25],['Rowing machine','K','Moderate pace, legs then back then arms',10],['Easy bike cool-down','K','Light resistance',5]],
+hiit:[['Kettlebell swings','H','Hinge, snap the hips'],['Mountain climbers','H','Hips low, fast knees'],['Jump squats','H','Land softly'],['Burpees','H','Step back if you need to'],['Battle ropes','H','Alternate waves, stay low']],
+mobility:[['Cat-cow','T','Slow, follow your breath'],['World’s greatest stretch (each side)','T','Lunge, elbow to instep, rotate up'],['90/90 hip switches','T','Tall chest'],['Couch stretch (each side)','T','Squeeze the glute of the back leg'],['Thoracic rotations','T','Keep hips still'],['Hamstring floss','T','Gentle, no bouncing'],['Child’s pose','T','Breathe into the back']]
+};
+const PRESETS=[['Push / Pull / Legs',[['push'],['pull'],['legs','abs'],[],['push'],['pull'],['legs']]],['Upper / Lower',[['upper'],['lower'],[],['upper'],['lower','abs'],['cardio'],[]]],['Full body ×3',[['full'],[],['full','abs'],[],['full'],['mobility'],[]]],['Bro split',[['chest'],['back'],['legs'],['shoulders','abs'],['arms'],['cardio'],[]]],['Clear week',[[],[],[],[],[],[],[]]]];
+
+/* ---------- State ---------- */
+const DEF={v:1,t:0,profile:{units:'m',sex:'m',age:25,h:178,w:82,tw:76,act:1.55,goal:'lose',pace:0.5,diet:'any',fast:'16:8',start:'12:00'},log:[],fav:[],seed:1,fastDay:false,gym:{focus:'auto',level:'int',tpl:{0:['push'],1:['pull'],2:['legs','abs'],3:[],4:['push'],5:['pull'],6:['legs']},ov:{},done:{}}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+function merge(d){const s=clone(DEF);if(!d||typeof d!=='object')return s;Object.assign(s,d);s.profile=Object.assign(clone(DEF.profile),d.profile||{});s.gym=Object.assign(clone(DEF.gym),d.gym||{});['tpl','ov','done'].forEach(k=>{if(!s.gym[k]||typeof s.gym[k]!=='object')s.gym[k]=clone(DEF.gym[k])});if(!Array.isArray(s.log))s.log=[];if(!Array.isArray(s.fav))s.fav=[];return s}
+let S;try{S=merge(JSON.parse(localStorage.getItem('forge-v1')))}catch(e){S=merge(null)}
+let ref=null,writing=false,pending=false,timer=0;
+const syncEl=document.getElementById('sync');
+function save(){S.t=Date.now();try{localStorage.setItem('forge-v1',JSON.stringify(S))}catch(e){}if(ref){clearTimeout(timer);timer=setTimeout(flush,1200)}}
+async function flush(){if(!ref)return;if(writing){pending=true;return}writing=true;try{await ref.set(clone(S));syncEl.textContent='Saved to your account'}catch(e){syncEl.textContent='Saved on this device';if(e&&e.code==='invalid_argument')ref=null}writing=false;if(pending){pending=false;flush()}}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const r0=x=>Math.round(x);
+const r1=x=>Math.round(x*10)/10;
+
+/* ---------- Plan ---------- */
+const WIN={'none':13,'12:12':12,'14:10':10,'16:8':8,'18:6':6,'20:4':4,'5:2':13};
+const SLOTS={'none':['b','l','s','d'],'12:12':['b','l','s','d'],'14:10':['b','l','s','d'],'16:8':['l','s','d'],'18:6':['l','s','d'],'20:4':['l','d'],'5:2':['b','l','s','d']};
+const FTXT={'none':'No fasting — spread your food over breakfast, lunch, a snack and dinner.','12:12':'A gentle start: twelve hours overnight without food. Mostly it means no late-night snacking.','14:10':'Fourteen hours fasting, ten hours eating. A small step up from 12:12 and easy to keep.','16:8':'The most popular method. Skip breakfast and eat two meals and a snack inside eight hours.','18:6':'A tighter window. Make the first meal protein-heavy so you still reach your protein target.','20:4':'Advanced. Two meals in four hours makes protein hard to hit, so use bigger portions and a shake if needed.','5:2':'Eat to your normal target five days a week. On two non-consecutive days, eat around 500 kcal (women) or 600 kcal (men).'};
+const isImp=()=>S.profile.units==='i';
+const kgOut=kg=>isImp()?r1(kg/0.453592):r1(kg);
+const wUnit=()=>isImp()?'lb':'kg';
+
+function calc(){
+ const P=S.profile,goal=P.goal,minor=P.age<18;
+ const bmr=10*P.w+6.25*P.h-5*P.age+(P.sex==='m'?5:-161);
+ const tdee=bmr*P.act;
+ const bmi=P.w/((P.h/100)**2);
+ let adj=0;
+ if(!minor){if(goal==='lose')adj=-P.pace*7700/7;if(goal==='gain')adj=Math.min(P.pace,0.5)*7700/7;if(goal==='recomp')adj=-0.1*tdee}
+ const floor=P.sex==='m'?1500:1200;let kcal=tdee+adj,capped=false;
+ if(kcal<floor){kcal=floor;capped=true}
+ kcal=Math.round(kcal/10)*10;
+ const refW=bmi>30?Math.max(P.tw||P.w,25*(P.h/100)**2):P.w;
+ const p=r0(refW*({lose:2,recomp:2,maintain:1.6,gain:1.8}[goal]));
+ const f=r0(Math.max(kcal*0.25/9,0.6*P.w));
+ const c=Math.max(0,r0((kcal-p*4-f*9)/4));
+ const diff=(P.tw||P.w)-P.w;
+ let weeks=null;const rate=goal==='gain'?Math.min(P.pace,0.5):P.pace;
+ if((goal==='lose'&&diff<0)||(goal==='gain'&&diff>0))weeks=Math.abs(diff)/rate;
+ return{bmr,tdee,bmi,kcal,p,f,c,capped,minor,weeks,diff,fastKcal:P.sex==='m'?600:500,water:Math.round(P.w*0.035*10)/10,fibre:r0(kcal/1000*14)};
+}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mealPlan(c){
+ const P=S.profile,fastDay=P.fast==='5:2'&&S.fastDay;
+ const T=fastDay?c.fastKcal:c.kcal,prot=fastDay?0:c.p;
+ const slots=fastDay?['l','d']:SLOTS[P.fast];
+ let pool=RECIPES.filter(r=>P.diet==='vegan'?r.vegan:P.diet==='veg'?r.veg:true);
+ if(fastDay)pool=pool.filter(r=>r.n[0]<=T*0.65);
+ const by=s=>{const L=pool.filter(r=>s==='s'?(r.type==='s'||r.type==='x'):s==='l'&&fastDay?(r.type==='l'||r.type==='s'):r.type===s);return L.length?L:pool};
+ const lists=slots.map(by);
+ const rnd=mulberry(S.seed*7919+(fastDay?13:0)+slots.length*101+T);
+ let best=null;
+ for(let it=0;it<2000;it++){
+  const pick=slots.map((s,j)=>{const L=lists[j];const r=L[Math.floor(rnd()*L.length)];const opts=fastDay?[1]:s==='s'?[1,1,1.5]:[1,1,1.5,2];return{r,q:opts[Math.floor(rnd()*opts.length)]}});
+  const k=pick.reduce((a,m)=>a+m.r.n[0]*m.q,0),pp=pick.reduce((a,m)=>a+m.r.n[1]*m.q,0);
+  const ids=new Set(pick.map(m=>m.r.i));
+  const score=Math.abs(k-T)/T+(prot?Math.max(0,prot*0.9-pp)/prot*0.6:0)+(ids.size<pick.length?1:0);
+  if(!best||score<best.score)best={score,pick,k,pp};
+ }
+ const win=fastDay?8:WIN[P.fast];const [hh,mm]=(P.start||'12:00').split(':').map(Number);const st=hh*60+mm;const n=slots.length;
+ best.pick.forEach((m,j)=>{const t=st+(n>1?(win*60-30)*j/(n-1):0);m.time=pad(Math.floor(t/60)%24)+':'+pad(Math.round(t%60));m.slot=slots[j]});
+ return{...best,T,fastDay,win,st};
+}
+function slotLabel(s){const f=S.profile.fast;const long=['16:8','18:6','20:4'].includes(f);if(long&&s==='l')return'Meal 1 · breaks your fast';if(long&&s==='d')return'Last meal';return TL[s]}
+
+function setSeg(name,v){document.querySelectorAll(`[data-seg="${name}"] button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+function fillForm(){
+ const P=S.profile;
+ setSeg('units',P.units);setSeg('sex',P.sex);setSeg('goal',P.goal);
+ $('#age').value=P.age;$('#hcm').value=r0(P.h);
+ const ti=P.h/2.54;$('#hft').value=Math.floor(ti/12);$('#hin').value=r0(ti%12);
+ $('#w').value=kgOut(P.w);$('#tw').value=kgOut(P.tw);
+ document.querySelectorAll('.wu').forEach(e=>e.textContent=wUnit());
+ document.querySelectorAll('.mU').forEach(e=>e.hidden=isImp());document.querySelectorAll('.iU').forEach(e=>e.hidden=!isImp());
+ $('#act').value=String(P.act);$('#diet').value=P.diet;$('#fast').value=P.fast;$('#start').value=P.start;
+ const opts=P.goal==='gain'?[0.25,0.5]:[0.25,0.5,0.75,1];
+ $('#pace').innerHTML=opts.map(v=>`<option value="${v}">${isImp()?r1(v*2.2046)+' lb':v+' kg'} a week</option>`).join('');
+ if(!opts.includes(P.pace))P.pace=0.5;$('#pace').value=String(P.pace);
+ $('#pace').disabled=P.goal==='maintain'||P.goal==='recomp';
+ $('#lw').placeholder='Weight ('+wUnit()+')';
+}
+function readForm(){
+ const P=S.profile,num=id=>parseFloat($(id).value);
+ if(num('#age')>0)P.age=num('#age');
+ if(isImp()){const ft=num('#hft')||0,inch=num('#hin')||0;if(ft>0)P.h=(ft*12+inch)*2.54}else if(num('#hcm')>0)P.h=num('#hcm');
+ const k=v=>isImp()?v*0.453592:v;
+ if(num('#w')>0)P.w=k(num('#w'));if(num('#tw')>0)P.tw=k(num('#tw'));
+ P.act=parseFloat($('#act').value);P.pace=parseFloat($('#pace').value)||P.pace;P.diet=$('#diet').value;P.fast=$('#fast').value;P.start=$('#start').value||'12:00';
+}
+function renderPlan(){
+ const c=calc(),P=S.profile;
+ $('#kcal').textContent=c.kcal.toLocaleString('en-GB');
+ const parts=[[c.p*4,'#ff6b1a'],[c.c*4,'#ffb067'],[c.f*9,'#f5f1ea']];const tot=parts.reduce((a,x)=>a+x[0],0)||1;
+ const R=86,C=2*Math.PI*R;let off=0;
+ $('#ringsvg').innerHTML=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="#1f1d1a" stroke-width="18"/>`+parts.map(([v,col])=>{const len=C*v/tot;const s=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${col}" stroke-width="18" stroke-dasharray="${Math.max(0,len-3)} ${C}" stroke-dashoffset="${-off}"/>`;off+=len;return s}).join('');
+ const M=[['Protein',c.p,c.p*4,'var(--or)'],['Carbs',c.c,c.c*4,'var(--or2)'],['Fat',c.f,c.f*9,'var(--ink)']];
+ $('#mac').innerHTML=M.map(([n,g,k,col])=>`<div class="mrow"><div class="h"><span>${n} <b style="font-family:'Barlow Condensed';font-size:22px">${g} g</b></span><span>${r0(k/tot*100)}% · ${r0(k)} kcal</span></div><div class="bar"><i style="width:${(k/tot*100).toFixed(1)}%;background:${col}"></i></div></div>`).join('');
+ let when='—';if(c.weeks!=null){const d=new Date();d.setDate(d.getDate()+Math.round(c.weeks*7));when=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
+ const bmiCat=c.bmi<18.5?'under':c.bmi<25?'healthy':c.bmi<30?'over':'obese range';
+ const st=[[r0(c.tdee).toLocaleString('en-GB'),'maintenance kcal'],[r0(c.bmr).toLocaleString('en-GB'),'BMR (at rest)'],[r1(c.bmi)+'',`BMI · ${bmiCat}`],[c.water+' L','water a day (+0.5 L on gym days)'],[c.fibre+' g','fibre target'],[c.weeks!=null?when:'—',c.weeks!=null?`target in ~${Math.round(c.weeks)} weeks`:'target date']];
+ $('#stats').innerHTML=st.map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+ const notes=[];
+ if(c.minor)notes.push('This planner is built for adults. Under-18s are still growing, so the numbers show maintenance only — please don’t diet or fast without advice from your GP.');
+ if(c.capped)notes.push(`Your target has been held at ${P.sex==='m'?1500:1200} kcal, a safe minimum. Choose a slower pace or add activity rather than eating less.`);
+ if(P.goal==='lose'&&c.diff>0)notes.push('Your target weight is above your current weight — switch the goal to Build muscle, or lower the target.');
+ if(P.goal==='gain'&&c.diff<0)notes.push('Your target weight is below your current weight — switch the goal to Lose fat, or raise the target.');
+ if(c.bmi<18.5&&P.goal==='lose')notes.push('Your BMI is already under 18.5, so losing more weight isn’t recommended. Consider Maintain or Build muscle, and speak to your GP.');
+ $('#pnote').hidden=!notes.length;$('#pnote').innerHTML=notes.map(esc).join('<br><br>');
+ // fasting bar
+ const fast=c.minor?'none':P.fast;
+ const win=WIN[fast];const [hh,mm]=(P.start||'12:00').split(':').map(Number);const s=(hh*60+mm)/1440*100,w=win*60/1440*100;
+ const now=new Date();const nowP=(now.getHours()*60+now.getMinutes())/1440*100;
+ let seg=s+w<=100?`<i style="left:${s}%;width:${w}%"></i>`:`<i style="left:${s}%;width:${100-s}%"></i><i style="left:0;width:${s+w-100}%"></i>`;
+ $('#d24').innerHTML=seg+`<em style="left:${nowP}%"></em>`;
+ const end=hh*60+mm+win*60;const endT=pad(Math.floor(end/60)%24)+':'+pad(end%60);
+ const eat=fast==='none'||fast==='5:2'?`Suggested eating day: <b>${esc(P.start)}–${endT}</b>.`:`Eat between <b>${esc(P.start)} and ${endT}</b>, then fast for ${24-win} hours. The white line is now.`;
+ $('#fastTxt').innerHTML=`<b>${esc(fast==='none'?'No fasting':fast)}.</b> ${FTXT[fast]} ${eat}`;
+ $('#fdseg').hidden=fast!=='5:2';
+ document.querySelectorAll('#fdseg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.fd===(S.fastDay?1:0))));
+ // meals
+ if(c.minor)S.fastDay=false;
+ const mp=mealPlan(c);
+ $('#meals').innerHTML=mp.pick.map(m=>`<button class="meal" type="button" data-open="${m.r.i}" data-q="${m.q}"><span class="t">${m.time}</span><span><span class="s">${esc(slotLabel(m.slot))}${m.q!==1?' · ×'+m.q:''}</span><br><span class="n">${esc(m.r.name)}</span></span><span class="kc">${r0(m.r.n[0]*m.q)}<small>${r0(m.r.n[1]*m.q)} g protein</small></span></button>`).join('');
+ const sum=k=>mp.pick.reduce((a,m)=>a+m.r.n[k]*m.q,0);
+ $('#mtot').innerHTML=`<span>Total <b>${r0(mp.k)}</b> / ${mp.T} kcal</span>`+(mp.fastDay?'':`<span>Protein <b>${r0(sum(1))}</b> / ${c.p} g</span><span>Carbs <b>${r0(sum(2))}</b> / ${c.c} g</span><span>Fat <b>${r0(sum(3))}</b> / ${c.f} g</span>`);
+ renderLog();
+}
+
+/* ---------- Weight log ---------- */
+function renderLog(){
+ const L=[...S.log].sort((a,b)=>a.d<b.d?-1:1);
+ $('#ld').value=$('#ld').value||dkey(new Date());
+ $('#loglist').innerHTML=L.slice(-8).reverse().map(e=>`<li><span>${esc(parseKey(e.d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))}</span><span><b>${kgOut(+e.w)} ${wUnit()}</b><button type="button" data-del="${esc(e.d)}" aria-label="Delete entry">×</button></span></li>`).join('')||'<li class="note">No entries yet. Weigh in at the same time each morning for the clearest trend.</li>';
+ if(L.length>1){const ch=+L[L.length-1].w-(+L[0].w);$('#logsum').textContent=`${ch>0?'+':''}${kgOut(ch)} ${wUnit()} since ${parseKey(L[0].d).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`}else $('#logsum').textContent='';
+ drawLog();
+}
+const lsvg=document.getElementById('lsvg');
+function drawLog(){
+ const L=[...S.log].sort((a,b)=>a.d<b.d?-1:1);const W=lsvg.clientWidth,H=lsvg.clientHeight;if(!W)return;
+ if(L.length<2){lsvg.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#a9a299" text-anchor="middle" font-size="14">Add two or more weigh-ins to see your trend</text>`;return}
+ const ws=L.map(e=>+e.w);const tw=S.profile.tw;let lo=Math.min(...ws,tw),hi=Math.max(...ws,tw);const padv=(hi-lo)*0.15||1;lo-=padv;hi+=padv;
+ const t0=parseKey(L[0].d).getTime(),t1=parseKey(L[L.length-1].d).getTime()||t0+1;
+ const X=t=>40+(W-56)*(t-t0)/Math.max(1,t1-t0),Y=v=>12+(H-36)*(hi-v)/(hi-lo);
+ const pts=L.map(e=>[X(parseKey(e.d).getTime()),Y(+e.w)]);
+ const ty=Y(tw);
+ lsvg.innerHTML=`<line x1="40" x2="${W-16}" y1="${ty}" y2="${ty}" stroke="#ff6b1a" stroke-dasharray="4 5" opacity=".7"/><text x="${W-16}" y="${ty-6}" fill="#ff6b1a" font-size="13" text-anchor="end">target ${kgOut(tw)}</text>`+
+ [hi-padv,lo+padv].map(v=>`<text x="34" y="${Y(v)+4}" fill="#a9a299" font-size="13" text-anchor="end">${kgOut(v)}</text>`).join('')+
+ `<path d="M${pts.map(p=>p.map(n=>n.toFixed(1)).join(' ')).join(' L')}" fill="none" stroke="#f5f1ea" stroke-width="2.5" stroke-linejoin="round"/>`+pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="#ff6b1a"/>`).join('')+
+ (W>520?`<text x="40" y="${H-4}" fill="#a9a299" font-size="13">${esc(parseKey(L[0].d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))}</text><text x="${W-16}" y="${H-4}" fill="#a9a299" font-size="13" text-anchor="end">${esc(parseKey(L[L.length-1].d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))}</text>`:'');
+}
+const lro=new ResizeObserver(drawLog);lro.observe(lsvg);
+
+/* ---------- Recipes ---------- */
+const RF={type:'all',tags:new Set(),q:'',sort:'0'};
+const TAGS=[['veg','Vegetarian'],['vegan','Vegan'],['hp','High protein'],['lc','Low carb'],['u400','Under 400 kcal']];
+function chipsInit(){
+ $('#tchips').innerHTML=[['all','All'],['b','Breakfast'],['l','Lunch'],['d','Dinner'],['s','Snacks'],['x','Desserts'],['fav','Favourites']].map(([v,n])=>`<button class="chip" type="button" data-t="${v}">${n}</button>`).join('');
+ $('#dchips').innerHTML=TAGS.map(([v,n])=>`<button class="chip" type="button" data-g="${v}">${n}</button>`).join('');
+}
+function renderRecipes(){
+ document.querySelectorAll('#tchips .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===RF.type));
+ document.querySelectorAll('#dchips .chip').forEach(b=>b.setAttribute('aria-pressed',RF.tags.has(b.dataset.g)));
+ const q=RF.q.trim().toLowerCase();
+ let L=RECIPES.filter(r=>(RF.type==='all'||(RF.type==='fav'?S.fav.includes(r.i):r.type===RF.type))&&(!q||r.text.includes(q))&&[...RF.tags].every(t=>t==='u400'?r.n[0]<400:r[t]));
+ if(RF.sort==='k')L.sort((a,b)=>a.n[0]-b.n[0]);if(RF.sort==='p')L.sort((a,b)=>b.n[1]-a.n[1]);if(RF.sort==='t')L.sort((a,b)=>a.mins-b.mins);
+ $('#rcount').textContent=`${L.length} recipe${L.length===1?'':'s'}`;
+ $('#rgrid').innerHTML=L.map(r=>{const p=r.n[1]*4,c=r.n[2]*4,f=r.n[3]*9,t=p+c+f||1;const fav=S.fav.includes(r.i);return`<article class="rc"><button class="o" type="button" data-open="${r.i}"><div class="ty">${TL[r.type]} · ${r.mins} min${r.vegan?' · Vegan':r.veg?' · Veggie':''}</div><div class="nm">${esc(r.name)}</div><div class="kc">${r0(r.n[0])} <small>kcal</small></div><div class="mm">${r0(r.n[1])} g protein · ${r0(r.n[2])} g carbs · ${r0(r.n[3])} g fat</div><div class="split"><i style="flex:${p/t}"></i><i style="flex:${c/t}"></i><i style="flex:${f/t}"></i></div></button><button class="star" type="button" data-fav="${r.i}" aria-pressed="${fav}" aria-label="Favourite ${esc(r.name)}"><svg viewBox="0 0 24 24" fill="${fav?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button></article>`}).join('')||'<div class="empty">No recipes match. Try removing a filter.</div>';
+}
+let openR=null,serv=1,lastFocus=null;
+function openRecipe(i,q){openR=RECIPES[i];serv=q||1;lastFocus=document.activeElement;renderModal();$('#modal').hidden=false;document.body.style.overflow='hidden';$('#mx').focus()}
+function closeModal(){$('#modal').hidden=true;document.body.style.overflow='';if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function fmtG(g){return g>=10?r0(g):r1(g)}
+function renderModal(){
+ const r=openR,n=r.n.map(x=>x*serv);
+ const tags=[TL[r.type],r.mins+' min'];if(r.vegan)tags.push('Vegan');else if(r.veg)tags.push('Vegetarian');if(r.hp)tags.push('High protein');if(r.lc)tags.push('Low carb');
+ const ings=r.items.map(it=>{const I=ING[it.id],g=it.g*serv;let amt=fmtG(g)+' g';if(I.u){const k=g/+I.u[0];const kk=Math.round(k*2)/2;amt=`${kk} ${I.u[1]}${kk!==1?'s':''} · ${fmtG(g)} g`}return`<li><span>${esc(I.name)}</span><span>${amt}</span></li>`}).join('');
+ $('#mbody').innerHTML=`<h2 id="mt">${esc(r.name)}</h2><div class="meta">${tags.map((t,j)=>`<span class="pill${j>1&&/protein|Vegan|Veg/.test(t)?' h':''}">${t}</span>`).join('')}</div>
+ <div class="serv"><span class="note">Servings</span><button type="button" data-sv="-0.5" aria-label="Fewer servings">−</button><b>${serv}</b><button type="button" data-sv="0.5" aria-label="More servings">+</button></div>
+ <div class="nut">${[['kcal',r0(n[0]),''],['protein',r0(n[1]),' g'],['carbs',r0(n[2]),' g'],['fat',r0(n[3]),' g']].map(([l,v,u])=>`<div class="stat"><b>${v}${u}</b><span>${l}</span></div>`).join('')}</div>
+ <h4>Vitamins & minerals</h4><p class="note" style="margin:2px 0 0">% of the UK adult reference intake for ${serv===1?'one serving':serv+' servings'}. Bars cap at 100%.</p>
+ <div class="micro">${MICRO.map(([l,k,ri,u,fn])=>{const v=fn?fn(n[k]):n[k];const pc=v/ri*100;return`<div><div class="h"><span>${l}</span><span>${v>=10?r0(v):r1(v)} ${u} · ${r0(pc)}%</span></div><div class="bar"><i style="width:${Math.min(100,pc).toFixed(1)}%${/Sugars|Saturated|Salt/.test(l)?';background:var(--or2)':''}"></i></div></div>`}).join('')}</div>
+ <div class="cols"><div><h4>Ingredients</h4><ul class="ings">${ings}</ul><p class="note">Salt and pepper to taste. Use spray oil for frying where no oil is listed.</p></div><div><h4>Method</h4><ol class="steps">${r.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div></div>
+ <p class="note" style="margin-top:18px">Nutrition is estimated from typical values for each ingredient; brands vary.</p>`;
+}
+
+/* ---------- Gym ---------- */
+let calM=new Date();calM.setDate(1);let sel=dkey(new Date());
+const wdIdx=d=>(d.getDay()+6)%7;
+const WDN=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function typesFor(k){const o=S.gym.ov[k];return Array.isArray(o)?o:(S.gym.tpl[wdIdx(parseKey(k))]||[])}
+function focusNow(){const f=S.gym.focus;if(f!=='auto')return f;return S.profile.goal==='lose'?'fat':'muscle'}
+function session(types){
+ const focus=focusNow(),lv=S.gym.level;let secs=0,lift=false;
+ const groups=types.map(t=>{const items=(EX[t]||[]).map(([name,kind,cue,mins],j)=>{let sets,reps,rest,s=0;
+  if(kind==='K'){const m=Math.round(mins*(focus==='fat'?1.3:focus==='strength'?0.8:1));sets=1;reps=m+' min';rest=0;s=m*60}
+  else if(kind==='H'){sets=lv==='beg'?3:lv==='adv'?5:4;reps='40 s on / 20 s off';rest=20;s=sets*60+30}
+  else{lift=true;const B={C:{strength:[5,'5',180],muscle:[4,'8–10',120],fat:[3,'10–12',90]},I:{strength:[3,'8–10',90],muscle:[3,'10–12',75],fat:[3,'12–15',60]},T:{strength:[3,'40 s',60],muscle:[3,'45 s',45],fat:[3,'45 s',30]}}[kind][focus];
+   [sets,reps,rest]=B;if(lv==='beg')sets=Math.max(2,sets-1);if(lv==='adv'&&kind==='C')sets+=1;
+   if(t==='mobility'){sets=1;reps='60 s';rest=0}
+   const nrep=parseInt(reps,10)||10;const work=kind==='T'?nrep:nrep*(kind==='C'?4:3);s=sets*(work+rest)-rest+60}
+  secs+=s;return{name,kind,cue,sets,reps,rest,key:t+':'+j}});return{t,items}});
+ if(lift)secs+=8*60;
+ return{groups,mins:Math.round(secs/60),lift};
+}
+function dayStatus(k){const ty=typesFor(k);if(!ty.length)return'';const s=session(ty);const d=S.gym.done[k]||{};let tot=0,got=0;s.groups.forEach(g=>g.items.forEach(it=>{tot+=it.sets;got+=Math.min(it.sets,+d[it.key]||0)}));return got===0?'':got>=tot?'done':'part'}
+function renderGym(){
+ $('#focus').value=S.gym.focus;$('#level').value=S.gym.level;
+ $('#presets').innerHTML=PRESETS.map((p,j)=>`<button type="button" data-pre="${j}">${p[0]}</button>`).join('');
+ const y=calM.getFullYear(),m=calM.getMonth();
+ $('#mlabel').textContent=calM.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+ const first=new Date(y,m,1);const start=new Date(y,m,1-wdIdx(first));const last=new Date(y,m+1,0);const cells=Math.ceil((wdIdx(first)+last.getDate())/7)*7;const today=dkey(new Date());
+ let h=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="wd">${d}</div>`).join('');
+ for(let i=0;i<cells;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);const k=dkey(d);const ty=typesFor(k);const st=dayStatus(k);
+  h+=`<button type="button" class="cd${d.getMonth()!==m?' o':''}${k===today?' td':''}${k===sel?' sel':''}${st?' '+st:''}" data-day="${k}" aria-label="${esc(d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}))}: ${ty.length?ty.map(t=>TYPES[t]).join(', '):'rest'}" aria-pressed="${k===sel}"><span class="n">${d.getDate()}</span>${ty.length?`<span class="tg">${SHORT[ty[0]]||''}</span>`:''}${ty.length>1?`<span class="more">+${ty.length-1}</span>`:''}</button>`}
+ $('#cal').innerHTML=h;
+ renderDay();
+}
+function renderDay(){
+ const d=parseKey(sel),ty=typesFor(sel),wd=wdIdx(d);
+ $('#dlabel').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+ $('#dtypes').innerHTML=Object.entries(TYPES).map(([k,n])=>`<button class="chip" type="button" data-ty="${k}" aria-pressed="${ty.includes(k)}">${n}</button>`).join('');
+ $('#repeat').textContent=`Repeat every ${WDN[wd]}`;
+ $('#resetday').hidden=!Array.isArray(S.gym.ov[sel]);
+ if(!ty.length){$('#session').innerHTML='<div class="empty">Rest day. Pick one or more workout types above to plan a session.</div>';return}
+ const s=session(ty),done=S.gym.done[sel]||{};let nEx=0,nSet=0;s.groups.forEach(g=>{nEx+=g.items.length;g.items.forEach(i=>nSet+=i.sets)});
+ const fl={strength:'Strength',muscle:'Muscle building',fat:'Fat loss & fitness'}[focusNow()];
+ $('#session').innerHTML=`<div class="sum"><div class="stat"><b>≈ ${s.mins} min</b><span>total time</span></div><div class="stat"><b>${nEx}</b><span>exercises</span></div><div class="stat"><b>${nSet}</b><span>sets · ${fl}</span></div></div>`+
+ (s.lift?'<p class="note" style="margin:12px 0 0">Warm up for about 8 minutes first: 5 minutes of easy cardio, then two light sets of your first lift. Pick a weight that leaves 1–2 reps in the tank on the last set.</p>':'')+
+ '<div class="wo">'+s.groups.map(g=>`<h4>${TYPES[g.t]}</h4>`+g.items.map(it=>{const n=+done[it.key]||0;return`<div class="ex"><div class="h"><span class="nm">${esc(it.name)}</span><span class="sr">${it.sets} × ${it.reps}</span></div><div class="cue">${esc(it.cue)}</div><div class="sets">${Array.from({length:it.sets},(_,j)=>`<button type="button" data-set="${it.key}" data-n="${j+1}" aria-pressed="${j<n}" aria-label="${esc(it.name)} set ${j+1}">${j+1}</button>`).join('')}${it.rest?`<span class="rest">rest ${it.rest>=60?(it.rest/60)+' min':it.rest+' s'}</span>`:''}</div></div>`}).join('')).join('')+'</div>';
+}
+
+/* ---------- Routing & events ---------- */
+function route(){const h=(location.hash||'#plan').slice(1);const v=['plan','recipes','gym'].includes(h)?h:'plan';document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!=='v-'+v);document.querySelectorAll('.tab').forEach(t=>{if(t.dataset.tab===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});if(v==='plan')drawLog()}
+window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+function renderAll(){fillForm();renderPlan();renderRecipes();renderGym()}
+
+document.querySelectorAll('[data-seg]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;readForm();S.profile[g.dataset.seg]=b.dataset.v;fillForm();renderPlan();renderGym();save()}));
+$('#pf').addEventListener('input',e=>{if(e.target.closest('[data-seg]'))return;readForm();if(e.target.tagName==='SELECT')fillForm();renderPlan();save()});
+$('#pf').addEventListener('change',()=>{readForm();fillForm();renderPlan();save()});
+$('#reroll').addEventListener('click',()=>{S.seed++;renderPlan();save()});
+$('#fdseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.fastDay=b.dataset.fd==='1';renderPlan();save()});
+$('#meals').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openRecipe(+b.dataset.open,+b.dataset.q)});
+$('#logf').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('#lw').value),d=$('#ld').value;if(!(v>0)||!d)return;const kg=isImp()?v*0.453592:v;S.log=S.log.filter(x=>x.d!==d);S.log.push({d,w:r1(kg)});S.log.sort((a,b)=>a.d<b.d?-1:1);if(d>=S.log[S.log.length-1].d){S.profile.w=r1(kg);fillForm();renderPlan()}else renderLog();$('#lw').value='';save()});
+$('#loglist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.log=S.log.filter(x=>x.d!==b.dataset.del);renderLog();save()});
+$('#q').addEventListener('input',e=>{RF.q=e.target.value;renderRecipes()});
+$('#sort').addEventListener('change',e=>{RF.sort=e.target.value;renderRecipes()});
+$('#tchips').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){RF.type=b.dataset.t;renderRecipes()}});
+$('#dchips').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=b.dataset.g;RF.tags.has(g)?RF.tags.delete(g):RF.tags.add(g);if(g==='vegan'&&RF.tags.has('vegan'))RF.tags.delete('veg');if(g==='veg'&&RF.tags.has('veg'))RF.tags.delete('vegan');renderRecipes()});
+$('#rgrid').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){const i=+f.dataset.fav;S.fav=S.fav.includes(i)?S.fav.filter(x=>x!==i):[...S.fav,i];renderRecipes();save();return}const o=e.target.closest('[data-open]');if(o)openRecipe(+o.dataset.open,1)});
+$('#mx').addEventListener('click',closeModal);
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();const b=e.target.closest('[data-sv]');if(b){serv=Math.min(8,Math.max(0.5,serv+ +b.dataset.sv));renderModal()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+$('#focus').addEventListener('change',e=>{S.gym.focus=e.target.value;renderGym();save()});
+$('#level').addEventListener('change',e=>{S.gym.level=e.target.value;renderGym();save()});
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-pre]');if(!b)return;const p=PRESETS[+b.dataset.pre][1];p.forEach((t,j)=>S.gym.tpl[j]=[...t]);const today=dkey(new Date());Object.keys(S.gym.ov).forEach(k=>{if(k>=today)delete S.gym.ov[k]});renderGym();save()});
+$('#mprev').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);renderGym()});
+$('#mnext').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);renderGym()});
+$('#mtoday').addEventListener('click',()=>{calM=new Date();calM.setDate(1);sel=dkey(new Date());renderGym()});
+$('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;sel=b.dataset.day;const d=parseKey(sel);if(d.getMonth()!==calM.getMonth())calM=new Date(d.getFullYear(),d.getMonth(),1);renderGym();if(window.innerWidth<900)$('#dlabel').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#dtypes').addEventListener('click',e=>{const b=e.target.closest('[data-ty]');if(!b)return;const cur=[...typesFor(sel)];const t=b.dataset.ty;const nx=cur.includes(t)?cur.filter(x=>x!==t):[...cur,t];S.gym.ov[sel]=nx;renderGym();save()});
+$('#repeat').addEventListener('click',()=>{const wd=wdIdx(parseKey(sel));S.gym.tpl[wd]=[...typesFor(sel)];Object.keys(S.gym.ov).forEach(k=>{if(wdIdx(parseKey(k))===wd&&k>=sel)delete S.gym.ov[k]});renderGym();save()});
+$('#resetday').addEventListener('click',()=>{delete S.gym.ov[sel];renderGym();save()});
+$('#session').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set,n=+b.dataset.n;const d=S.gym.done[sel]||(S.gym.done[sel]={});d[k]=(+d[k]||0)===n?n-1:n;renderGym();save()});
+
+chipsInit();renderAll();route();
+
+/* ---------- Backup & offline ---------- */
+$('#bexp').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='forge-backup-'+dkey(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$('#bmsg').textContent='Backup saved to your downloads.'});
+$('#bimp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||typeof d!=='object'||!d.profile)throw 0;S=merge(d);save();renderAll();$('#bmsg').textContent='Backup restored.'}catch(err){$('#bmsg').textContent='That file isn\u2019t a Forge backup.'}e.target.value=''});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
