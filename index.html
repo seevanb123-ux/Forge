@@ -121,6 +121,9 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .loglist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .loglist button{min-height:36px;min-width:44px;background:none;border:0;color:var(--mut);cursor:pointer}
 .sec{margin-top:20px}
+.wi{margin-top:22px}.wi.due{border-color:var(--or);background:linear-gradient(120deg,var(--deep),var(--panel) 70%)}
+.wif{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px;max-width:460px}
+.wimsg{margin:12px 0 0}
 ul.tips{margin:12px 0 0;padding-left:20px}ul.tips li{margin:4px 0}
 </style>
 
@@ -128,6 +131,7 @@ ul.tips{margin:12px 0 0;padding-left:20px}ul.tips li{margin:4px 0}
 <section class="view wrap" id="v-plan" aria-labelledby="h-plan">
  <h2 id="h-plan">Your daily fuel</h2>
  <p class="lead">Enter your stats and goal. Forge works out your calories, macros and fasting window, then builds a day of meals from the recipe book. The starting numbers are a sample — replace them with yours.</p>
+ <div class="card wi" id="wi" aria-live="polite"></div>
  <div class="grid2">
   <form class="card" id="pf" onsubmit="return false">
    <div class="fg">
@@ -186,7 +190,7 @@ ul.tips{margin:12px 0 0;padding-left:20px}ul.tips li{margin:4px 0}
  </div>
 
  <section class="card sec" aria-labelledby="h-log">
-  <div class="hrow"><h3 id="h-log">Weight log</h3><span class="note" id="logsum"></span></div>
+  <div class="hrow"><h3 id="h-log">Weight history</h3><span class="note" id="logsum"></span></div>
   <form class="logf" id="logf"><input type="date" id="ld" aria-label="Date"><input type="number" id="lw" step="0.1" inputmode="decimal" aria-label="Weight"><button class="btn" type="submit">Add</button></form>
   <div class="fig" id="lfig"><svg id="lsvg" role="img" aria-label="Weight over time"></svg></div>
   <ul class="loglist" id="loglist"></ul>
@@ -706,8 +710,22 @@ function renderPlan(){
  renderLog();
 }
 
-/* ---------- Weight log ---------- */
+/* ---------- Monthly weigh-in ---------- */
+let wiOpen=false,wiMsg='';
+const sortLog=()=>[...S.log].sort((a,b)=>a.d<b.d?-1:1);
+function renderWeighIn(){
+ const L=sortLog(),last=L[L.length-1],today=new Date();today.setHours(0,0,0,0);
+ let due=true,next='';
+ if(last){const ld=parseKey(last.d);const nd=new Date(ld.getFullYear(),ld.getMonth()+1,ld.getDate());due=today>=nd;next=nd.toLocaleDateString('en-GB',{day:'numeric',month:'long'})}
+ const show=due||wiOpen;
+ const head=due?(last?'Your monthly weigh-in is due':'Start your monthly weigh-ins'):'Next weigh-in: '+next;
+ const sub=last?`Last weigh-in ${esc(parseKey(last.d).toLocaleDateString('en-GB',{day:'numeric',month:'long'}))}: <b>${kgOut(+last.w)} ${wUnit()}</b>.`:'Log your weight once a month and Forge resets your calories and macros to match.';
+ const tip=show?' Weigh yourself first thing in the morning, before eating or drinking.':'';
+ const el=$('#wi');el.className='card wi'+(due?' due':'');
+ el.innerHTML=`<div class="hrow"><div><h3>${head}</h3><p class="note" style="margin:6px 0 0">${sub}${tip}</p></div>${show?'':'<button class="ghost" type="button" id="wiopen">Update now</button>'}</div>`+(show?`<form class="wif" id="wif"><input type="number" step="0.1" inputmode="decimal" id="wiw" placeholder="Today's weight (${wUnit()})" aria-label="Today's weight"><button class="btn" type="submit">Update my plan</button></form>`:'')+(wiMsg?`<p class="wimsg">${wiMsg}</p>`:'');
+}
 function renderLog(){
+ renderWeighIn();
  const L=[...S.log].sort((a,b)=>a.d<b.d?-1:1);
  $('#ld').value=$('#ld').value||dkey(new Date());
  $('#loglist').innerHTML=L.slice(-8).reverse().map(e=>`<li><span>${esc(parseKey(e.d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))}</span><span><b>${kgOut(+e.w)} ${wUnit()}</b><button type="button" data-del="${esc(e.d)}" aria-label="Delete entry">×</button></span></li>`).join('')||'<li class="note">No entries yet. Weigh in at the same time each morning for the clearest trend.</li>';
@@ -842,6 +860,14 @@ $('#repeat').addEventListener('click',()=>{const wd=wdIdx(parseKey(sel));S.gym.t
 $('#resetday').addEventListener('click',()=>{delete S.gym.ov[sel];renderGym();save()});
 $('#session').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set,n=+b.dataset.n;const d=S.gym.done[sel]||(S.gym.done[sel]={});d[k]=(+d[k]||0)===n?n-1:n;renderGym();save()});
 
+$('#wi').addEventListener('click',e=>{if(e.target.id==='wiopen'){wiOpen=true;wiMsg='';renderWeighIn();$('#wiw').focus()}});
+$('#wi').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('#wiw').value);if(!(v>0))return;
+ const kg=r1(isImp()?v*0.453592:v);const L=sortLog();const prev=L.length?+L[L.length-1].w:S.profile.w;const oldK=calc().kcal;const d=dkey(new Date());
+ S.log=S.log.filter(x=>x.d!==d);S.log.push({d,w:kg});S.profile.w=kg;const c=calc();const ch=r1(kg-prev);
+ let m=(ch<0?`Down ${kgOut(-ch)} ${wUnit()}`:ch>0?`Up ${kgOut(ch)} ${wUnit()}`:'No change')+' since your last weigh-in. ';
+ m+=`Your daily target is now <b>${c.kcal.toLocaleString('en-GB')} kcal</b>`+(c.kcal!==oldK?` (was ${oldK.toLocaleString('en-GB')})`:'')+`, with ${c.p} g protein.`;
+ if((S.profile.goal==='lose'&&kg<=S.profile.tw)||(S.profile.goal==='gain'&&kg>=S.profile.tw))m+=' You\u2019ve reached your target weight. Set a new goal below.';
+ wiMsg=m;wiOpen=false;fillForm();renderPlan();save()});
 chipsInit();renderAll();route();
 
 /* ---------- Backup & offline ---------- */
