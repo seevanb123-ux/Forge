@@ -260,7 +260,9 @@ ul.tips{margin:12px 0 0;padding-left:20px}ul.tips li{margin:4px 0}
 .ex{border-top:1px solid var(--line);padding:12px 0}
 .ex .h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .ex .nm{font-weight:600}
-.ex .sr{font:700 20px "Barlow Condensed";white-space:nowrap}
+.ex .sr{font:700 20px "Barlow Condensed";white-space:nowrap;flex:none}
+.wo h5{font:600 15px Barlow;color:var(--mut);margin:14px 0 2px}
+.mtag{font-size:13px;font-weight:600;color:var(--or2);border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-left:4px;white-space:nowrap}
 .ex .cue{font-size:14px;color:var(--mut);margin-top:2px}
 .sets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .sets button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font:600 15px "Barlow Condensed";color:var(--mut)}
@@ -546,8 +548,8 @@ const RECIPES=REC_TXT.trim().split('\n').map((l,i)=>{
 const MICRO=[['Fibre',4,30,'g'],['Sugars',5,90,'g'],['Saturated fat',6,20,'g'],['Salt',7,6,'g',v=>v*2.5/1000],['Vitamin A',8,800,'µg'],['Vitamin C',9,80,'mg'],['Vitamin D',10,5,'µg'],['Vitamin B12',11,2.5,'µg'],['Folate',12,200,'µg'],['Calcium',13,800,'mg'],['Iron',14,14,'mg'],['Magnesium',15,375,'mg'],['Potassium',16,2000,'mg'],['Zinc',17,10,'mg']];
 
 /* ---------- Gym library ---------- */
-const TYPES={push:'Push',pull:'Pull',legs:'Legs',upper:'Upper',lower:'Lower',full:'Full body',chest:'Chest',back:'Back',shoulders:'Shoulders',arms:'Arms',glutes:'Glutes',abs:'Abs',cardio:'Cardio',hiit:'HIIT',mobility:'Mobility'};
-const SHORT={push:'Push',pull:'Pull',legs:'Legs',upper:'Upper',lower:'Lower',full:'Full',chest:'Chest',back:'Back',shoulders:'Delts',arms:'Arms',glutes:'Glutes',abs:'Abs',cardio:'Cardio',hiit:'HIIT',mobility:'Mobility'};
+const TYPES={push:'Push',pull:'Pull',legs:'Legs',upper:'Upper',lower:'Lower',full:'Full body',chest:'Chest',back:'Back',shoulders:'Shoulders',arms:'Arms',biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',glutes:'Glutes',abs:'Abs',cardio:'Cardio',hiit:'HIIT',mobility:'Mobility'};
+const SHORT={push:'Push',pull:'Pull',legs:'Legs',upper:'Upper',lower:'Lower',full:'Full',chest:'Chest',back:'Back',shoulders:'Delts',arms:'Arms',biceps:'Bis',triceps:'Tris',forearms:'Fore',glutes:'Glutes',abs:'Abs',cardio:'Cardio',hiit:'HIIT',mobility:'Mobility'};
 const EX={
 push:[['Barbell bench press','C','Shoulder blades squeezed, lower to mid-chest, feet planted'],['Seated dumbbell shoulder press','C','Elbows slightly forward, press to just short of lockout'],['Incline dumbbell press','C','Bench at 30°, control the stretch at the bottom'],['Cable chest fly','I','Soft elbows, squeeze the hands together'],['Dumbbell lateral raise','I','Lead with the elbows, stop at shoulder height'],['Triceps rope pushdown','I','Elbows pinned, spread the rope at the bottom'],['Overhead cable triceps extension','I','Full stretch behind the head']],
 pull:[['Lat pulldown or pull-ups','C','Drive elbows down to your back pockets'],['Barbell bent-over row','C','Flat back, pull to the lower ribs'],['Seated cable row','C','Chest tall, pause with shoulder blades together'],['Face pull','I','Pull to eye level, thumbs back'],['Rear-delt fly','I','Light weight, slow, no swinging'],['EZ-bar curl','I','Elbows still, full stretch at the bottom'],['Dumbbell hammer curl','I','Neutral grip, control the lowering']],
@@ -558,13 +560,18 @@ full:[['Barbell back squat','C','Brace and hit depth'],['Barbell bench press','C
 chest:[['Barbell bench press','C','Shoulder blades squeezed'],['Incline dumbbell press','C','30° bench'],['Weighted dips','C','Lean forward slightly for chest'],['Cable chest fly','I','Squeeze in the middle'],['Push-ups','I','Body in one line, chest to the floor']],
 back:[['Deadlift','C','Bar over mid-foot, push the floor away'],['Pull-ups (assisted if needed)','C','Full hang to chin over bar'],['Chest-supported row','C','Pause at the top'],['Single-arm dumbbell row','C','Pull to the hip'],['Straight-arm pulldown','I','Arms straight, lats only'],['Face pull','I','Thumbs back']],
 shoulders:[['Standing overhead press','C','Glutes tight, press straight up'],['Arnold press','C','Rotate as you press'],['Dumbbell lateral raise','I','Lead with the elbows'],['Cable lateral raise','I','Constant tension'],['Rear-delt fly','I','Light and strict'],['Dumbbell shrug','I','Straight up, pause at the top']],
-arms:[['Close-grip bench press','C','Elbows tucked'],['EZ-bar curl','I','Elbows still'],['EZ-bar skull crusher','I','Lower to the forehead slowly'],['Incline dumbbell curl','I','Full stretch'],['Triceps rope pushdown','I','Spread the rope'],['Dumbbell hammer curl','I','Neutral grip']],
+arms:'MIX',
+biceps:[['Chin-ups (underhand grip)','C','Shoulder-width grip, pull chest to the bar'],['EZ-bar curl','I','Elbows still, full stretch at the bottom'],['Incline dumbbell curl','I','Let the arms hang behind you for a big stretch'],['Dumbbell hammer curl','I','Neutral grip, also hits the forearms'],['Preacher curl','I','Don\u2019t let the elbows lift off the pad'],['Cable curl','I','Constant tension, squeeze at the top']],
+triceps:[['Close-grip bench press','C','Hands shoulder-width, elbows tucked'],['Upright dips','C','Stay upright to bias the triceps'],['EZ-bar skull crusher','I','Lower to the forehead slowly'],['Triceps rope pushdown','I','Elbows pinned, spread the rope at the bottom'],['Overhead cable triceps extension','I','Full stretch behind the head'],['Single-arm reverse-grip pushdown','I','Underhand grip, squeeze at lockout']],
+forearms:[['Wrist curl','I','Forearms on a bench, curl with the wrists only'],['Reverse wrist curl','I','Light weight, slow, overhand grip'],['Reverse-grip EZ-bar curl','I','Overhand grip, elbows still'],['Farmer\u2019s carry','T','Heaviest dumbbells you can hold, walk tall'],['Dead hang','T','Hang from a pull-up bar, grip hard'],['Plate pinch hold','T','Pinch two plates smooth-side out']],
 glutes:[['Barbell hip thrust','C','Pause and squeeze at the top'],['Romanian deadlift','C','Push the hips back'],['Bulgarian split squat','C','Lean slightly forward for glutes'],['Cable kickback','I','Kick back and slightly out'],['Hip abduction machine','I','Lean forward slightly'],['Glute bridge hold','T','Squeeze glutes hard']],
 abs:[['Hanging knee raise','I','Curl the hips up, no swinging'],['Cable crunch','I','Crunch the ribs to the hips'],['Dead bug','I','Lower back pressed into the floor'],['Russian twist','I','Rotate from the ribs'],['Ab wheel rollout','I','Only roll as far as you can keep your back flat'],['Plank','T','Glutes and abs tight'],['Side plank (each side)','T','Hips high']],
 cardio:[['Incline treadmill walk','K','Steady pace, 10–12% incline, able to talk',25],['Rowing machine','K','Moderate pace, legs then back then arms',10],['Easy bike cool-down','K','Light resistance',5]],
 hiit:[['Kettlebell swings','H','Hinge, snap the hips'],['Mountain climbers','H','Hips low, fast knees'],['Jump squats','H','Land softly'],['Burpees','H','Step back if you need to'],['Battle ropes','H','Alternate waves, stay low']],
 mobility:[['Cat-cow','T','Slow, follow your breath'],['World’s greatest stretch (each side)','T','Lunge, elbow to instep, rotate up'],['90/90 hip switches','T','Tall chest'],['Couch stretch (each side)','T','Squeeze the glute of the back leg'],['Thoracic rotations','T','Keep hips still'],['Hamstring floss','T','Gentle, no bouncing'],['Child’s pose','T','Breathe into the back']]
 };
+EX.arms=[...EX.biceps.slice(1,4).map(e=>[...e.slice(0,3),0,'Biceps']),...EX.triceps.slice(0,3).map(e=>[...e.slice(0,3),0,'Triceps']),...EX.forearms.slice(0,2).map(e=>[...e.slice(0,3),0,'Forearms'])];
+const MUS={'Dumbbell curl':'Biceps'};[['biceps','Biceps'],['triceps','Triceps'],['forearms','Forearms']].forEach(([k,n])=>EX[k].forEach(e=>{MUS[e[0]]=n}));
 const PRESETS=[['Push / Pull / Legs',[['push'],['pull'],['legs','abs'],[],['push'],['pull'],['legs']]],['Upper / Lower',[['upper'],['lower'],[],['upper'],['lower','abs'],['cardio'],[]]],['Full body ×3',[['full'],[],['full','abs'],[],['full'],['mobility'],[]]],['Bro split',[['chest'],['back'],['legs'],['shoulders','abs'],['arms'],['cardio'],[]]],['Clear week',[[],[],[],[],[],[],[]]]];
 
 /* ---------- State ---------- */
@@ -764,14 +771,14 @@ function typesFor(k){const o=S.gym.ov[k];return Array.isArray(o)?o:(S.gym.tpl[wd
 function focusNow(){const f=S.gym.focus;if(f!=='auto')return f;return S.profile.goal==='lose'?'fat':'muscle'}
 function session(types){
  const focus=focusNow(),lv=S.gym.level;let secs=0,lift=false;
- const groups=types.map(t=>{const items=(EX[t]||[]).map(([name,kind,cue,mins],j)=>{let sets,reps,rest,s=0;
+ const groups=types.map(t=>{const items=(EX[t]||[]).map(([name,kind,cue,mins,mus],j)=>{let sets,reps,rest,s=0;
   if(kind==='K'){const m=Math.round(mins*(focus==='fat'?1.3:focus==='strength'?0.8:1));sets=1;reps=m+' min';rest=0;s=m*60}
   else if(kind==='H'){sets=lv==='beg'?3:lv==='adv'?5:4;reps='40 s on / 20 s off';rest=20;s=sets*60+30}
   else{lift=true;const B={C:{strength:[5,'5',180],muscle:[4,'8–10',120],fat:[3,'10–12',90]},I:{strength:[3,'8–10',90],muscle:[3,'10–12',75],fat:[3,'12–15',60]},T:{strength:[3,'40 s',60],muscle:[3,'45 s',45],fat:[3,'45 s',30]}}[kind][focus];
    [sets,reps,rest]=B;if(lv==='beg')sets=Math.max(2,sets-1);if(lv==='adv'&&kind==='C')sets+=1;
    if(t==='mobility'){sets=1;reps='60 s';rest=0}
    const nrep=parseInt(reps,10)||10;const work=kind==='T'?nrep:nrep*(kind==='C'?4:3);s=sets*(work+rest)-rest+60}
-  secs+=s;return{name,kind,cue,sets,reps,rest,key:t+':'+j}});return{t,items}});
+  secs+=s;return{name,kind,cue,sets,reps,rest,key:t+':'+j,mus:mus||MUS[name]||''}});return{t,items}});
  if(lift)secs+=8*60;
  return{groups,mins:Math.round(secs/60),lift};
 }
@@ -799,7 +806,7 @@ function renderDay(){
  const fl={strength:'Strength',muscle:'Muscle building',fat:'Fat loss & fitness'}[focusNow()];
  $('#session').innerHTML=`<div class="sum"><div class="stat"><b>≈ ${s.mins} min</b><span>total time</span></div><div class="stat"><b>${nEx}</b><span>exercises</span></div><div class="stat"><b>${nSet}</b><span>sets · ${fl}</span></div></div>`+
  (s.lift?'<p class="note" style="margin:12px 0 0">Warm up for about 8 minutes first: 5 minutes of easy cardio, then two light sets of your first lift. Pick a weight that leaves 1–2 reps in the tank on the last set.</p>':'')+
- '<div class="wo">'+s.groups.map(g=>`<h4>${TYPES[g.t]}</h4>`+g.items.map(it=>{const n=+done[it.key]||0;return`<div class="ex"><div class="h"><span class="nm">${esc(it.name)}</span><span class="sr">${it.sets} × ${it.reps}</span></div><div class="cue">${esc(it.cue)}</div><div class="sets">${Array.from({length:it.sets},(_,j)=>`<button type="button" data-set="${it.key}" data-n="${j+1}" aria-pressed="${j<n}" aria-label="${esc(it.name)} set ${j+1}">${j+1}</button>`).join('')}${it.rest?`<span class="rest">rest ${it.rest>=60?(it.rest/60)+' min':it.rest+' s'}</span>`:''}</div></div>`}).join('')).join('')+'</div>';
+ '<div class="wo">'+s.groups.map(g=>`<h4>${TYPES[g.t]}</h4>`+g.items.map((it,ix)=>{const n=+done[it.key]||0;const sub=g.t==='arms'&&(ix===0||g.items[ix-1].mus!==it.mus)?`<h5>${it.mus}</h5>`:'';return sub+`<div class="ex"><div class="h"><span class="nm">${esc(it.name)}${it.mus&&g.t!=='arms'&&!['biceps','triceps','forearms'].includes(g.t)?` <span class="mtag">${it.mus}</span>`:''}</span><span class="sr">${it.sets} × ${it.reps}</span></div><div class="cue">${esc(it.cue)}</div><div class="sets">${Array.from({length:it.sets},(_,j)=>`<button type="button" data-set="${it.key}" data-n="${j+1}" aria-pressed="${j<n}" aria-label="${esc(it.name)} set ${j+1}">${j+1}</button>`).join('')}${it.rest?`<span class="rest">rest ${it.rest>=60?(it.rest/60)+' min':it.rest+' s'}</span>`:''}</div></div>`}).join('')).join('')+'</div>';
 }
 
 /* ---------- Routing & events ---------- */
