@@ -284,6 +284,10 @@ ul.tips{margin:12px 0 0;padding-left:20px}ul.tips li{margin:4px 0}
 .srow.dn input{border-color:#6a300c}
 .exf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .exf .ghost{min-height:40px;padding:0 12px;font-size:14px}
+.ex .h{align-items:center}.ex .nm{flex:1}
+.exc{display:flex;gap:6px;flex:none}
+.mini{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--or);font:600 22px/1 Barlow;cursor:pointer;display:grid;place-items:center;padding:0}
+.mini:hover,.mini[aria-expanded=true]{border-color:var(--or);background:var(--deep)}
 .last{font-size:14px;color:var(--or2);margin-top:4px}
 .swp{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
 .swp .alts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -898,7 +902,7 @@ const wdIdx=d=>(d.getDay()+6)%7;
 const WDN=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 function typesFor(k){const o=S.gym.ov[k];return Array.isArray(o)?o:(S.gym.tpl[wdIdx(parseKey(k))]||[])}
 function focusNow(){const f=S.gym.focus;if(f!=='auto')return f;return S.profile.goal==='lose'?'fat':'muscle'}
-function rowsFor(t){const hide=Array.isArray(S.gym.hide[t])?S.gym.hide[t]:[];const base=[];(EX[t]||[]).forEach((e,j)=>{if(!hide.includes(j))base.push([e[0],e[1],e[2],e[3],e[4],t+':'+j])});const ex=(Array.isArray(S.gym.extra[t])?S.gym.extra[t]:[]).filter(x=>x&&x.name).map(x=>[String(x.name),x.kind||'I',x.cue||'',+x.mins||15,x.mus||'',t+':x'+x.id]);return[...base,...ex]}
+function rowsFor(t){const hide=Array.isArray(S.gym.hide[t])?S.gym.hide[t]:[];const base=[];(EX[t]||[]).forEach((e,j)=>{if(!hide.includes(j))base.push([e[0],e[1],e[2],e[3],e[4],t+':'+j])});const ex=(Array.isArray(S.gym.extra[t])?S.gym.extra[t]:[]).filter(x=>x&&x.name).map(x=>[String(x.name),x.kind||'I',x.cue||'',+x.mins||15,x.mus||'',t+':x'+x.id]);const out=[...base];ex.forEach((r,i)=>{const a=(S.gym.extra[t].filter(x=>x&&x.name)[i]||{}).after;let at=a?out.findIndex(o=>o[5]===a):-1;if(at<0){out.push(r);return}while(at+1<out.length&&out[at+1][6]===a)at++;out.splice(at+1,0,[...r,a])});return out.map(r=>r.slice(0,6))}
 function session(types){
  const focus=focusNow(),lv=S.gym.level;let secs=0,lift=false;
  const groups=types.map(t=>{const items=rowsFor(t).map(([name,kind,cue,mins,mus,key])=>{const sw=S.gym.swap[key];if(sw&&sw.name){name=sw.name;cue=sw.cue||'';kind=sw.kind||kind;mus=sw.mus||''}let sets,reps,rest,s=0;
@@ -968,24 +972,25 @@ function renderDay(){
    const n=logged.length?logged.filter(x=>x&&x.d).length:legacy;
    body=`<div class="sets">${Array.from({length:it.sets},(_,j)=>`<button type="button" data-tick="${it.key}" data-j="${j}" aria-pressed="${j<n}" aria-label="${esc(it.name)} round ${j+1}">${j+1}</button>`).join('')}</div>`;
   }
-  const foot=`<div class="exf">${it.rest?`<span class="rest">Rest ${it.rest>=60?(it.rest/60)+' min':it.rest+' s'}</span>`:''}<span style="flex:1"></span>${isLift(it.kind)?`<button class="ghost" type="button" data-add="${it.key}">+ Set</button>`:''}<button class="ghost" type="button" data-swap="${it.key}" aria-expanded="${swapOpen===it.key}">Change exercise</button><button class="ghost" type="button" data-rm="${it.key}" aria-label="Remove ${esc(it.name)}">Remove</button></div>`;
+  const foot=`<div class="exf">${it.rest?`<span class="rest">Rest ${it.rest>=60?(it.rest/60)+' min':it.rest+' s'}</span>`:''}<span style="flex:1"></span>${isLift(it.kind)?`<button class="ghost" type="button" data-add="${it.key}">+ Set</button>`:''}<button class="ghost" type="button" data-swap="${it.key}" aria-expanded="${swapOpen===it.key}">Change exercise</button></div>`;
   let sw='';
   if(swapOpen===it.key){const al=alts(g.t,it);
    sw=`<div class="swp"><b>Swap ${esc(it.name)} for:</b><div class="alts">${al.map((x,k)=>`<button class="chip" type="button" data-swapto="${it.key}" data-i="${k}">${esc(x[0])}</button>`).join('')}</div>
    <div class="wif" style="margin-top:12px"><input type="text" maxlength="60" id="swc" placeholder="Or type any exercise" aria-label="Your own exercise"><button class="btn" type="button" data-swapcustom="${it.key}">Use</button></div>
    <p class="note" style="margin:8px 0 0">The change sticks for every future ${esc(TYPES[g.t])} session.${swapped?'':''}</p>${swapped?`<button class="ghost" type="button" data-swapreset="${it.key}" style="margin-top:8px">Back to the original exercise</button>`:''}</div>`}
-  return sub+`<div class="ex"><div class="h"><span class="nm">${esc(it.name)}${tag}</span><span class="sr">${it.sets} × ${esc(it.reps)}</span></div>${it.cue?`<div class="cue">${esc(it.cue)}</div>`:''}${body}${foot}${sw}</div>`}).join('')+addBlock(g.t,g.items)).join('')+'</div>';
+  return sub+`<div class="ex"><div class="h"><span class="nm">${esc(it.name)}${tag}</span><span class="sr">${it.sets} × ${esc(it.reps)}</span><span class="exc"><button class="mini" type="button" data-addex="${g.t}" data-after="${it.key}" aria-expanded="${addOpen===g.t+'|'+it.key}" aria-label="Add an exercise after ${esc(it.name)}">+</button><button class="mini" type="button" data-rm="${it.key}" aria-label="Remove ${esc(it.name)}">−</button></span></div>${it.cue?`<div class="cue">${esc(it.cue)}</div>`:''}${body}${foot}${sw}</div>`+(addOpen===g.t+'|'+it.key?addPanel(g.t,g.items,it.key):'')}).join('')+addBlock(g.t,g.items)).join('')+'</div>';
 }
 let addOpen=null;
 function addAlts(t,have){const seen=new Set(have);const out=[];[t,...(FAM[t]||[])].forEach(f=>(Array.isArray(EX[f])?EX[f]:[]).forEach(e=>{if(!seen.has(e[0])){seen.add(e[0]);out.push(e)}}));return out.slice(0,16)}
 function addExtra(t,x){(Array.isArray(S.gym.extra[t])?S.gym.extra[t]:(S.gym.extra[t]=[])).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),...x})}
 function addBlock(t,items){const hid=(Array.isArray(S.gym.hide[t])?S.gym.hide[t]:[]).length;
  let o=(items.length?'':'<p class="note" style="margin:6px 0 0">No exercises yet.</p>')+`<div class="exf" style="margin-top:12px"><button class="ghost" type="button" data-addex="${t}" aria-expanded="${addOpen===t}">+ Add exercise</button>${hid?`<button class="ghost" type="button" data-restore="${t}">Restore removed (${hid})</button>`:''}</div>`;
- if(addOpen===t){const al=addAlts(t,items.map(i=>i.name));
-  o+=`<div class="swp"><b>Add to ${esc(TYPES[t])}:</b><div class="alts">${al.map((x,k)=>`<button class="chip" type="button" data-addpick="${t}" data-i="${k}">${esc(x[0])}</button>`).join('')}</div>
-  <div class="addc"><input type="text" maxlength="60" id="adc" placeholder="Or type any exercise" aria-label="Your own exercise"><select id="adk" aria-label="How it is tracked"><option value="I">Sets × reps</option><option value="C">Heavy lift (lower reps)</option><option value="T">Timed hold</option><option value="K">Cardio (minutes)</option></select><button class="btn" type="button" data-addcustom="${t}">Add</button></div>
-  <p class="note" style="margin:8px 0 0">Added exercises appear in every ${esc(TYPES[t])} session. Removing one does the same, and your logged history is kept.</p></div>`}
+ if(addOpen===t)o+=addPanel(t,items,'');
  return o}
+function addPanel(t,items,after){const al=addAlts(t,items.map(i=>i.name));const an=after&&items.find(i=>i.key===after);
+ return`<div class="swp"><b>${an?'Add after '+esc(an.name):'Add to '+esc(TYPES[t])}:</b><div class="alts">${al.map((x,k)=>`<button class="chip" type="button" data-addpick="${t}" data-after="${after}" data-i="${k}">${esc(x[0])}</button>`).join('')}</div>
+  <div class="addc"><input type="text" maxlength="60" id="adc" placeholder="Or type any exercise" aria-label="Your own exercise"><select id="adk" aria-label="How it is tracked"><option value="I">Sets × reps</option><option value="C">Heavy lift (lower reps)</option><option value="T">Timed hold</option><option value="K">Cardio (minutes)</option></select><button class="btn" type="button" data-addcustom="${t}" data-after="${after}">Add</button></div>
+  <p class="note" style="margin:8px 0 0">Changes apply to every ${esc(TYPES[t])} session. Use − to take an exercise away; your logged history is kept.</p></div>`}
 function logEntry(key){const it=curItems[key];const day=S.gym.log[sel]||(S.gym.log[sel]={});let e=day[key];if(!e||e.name!==it.name||!Array.isArray(e.sets)){e=day[key]={name:it.name,kind:it.kind,sets:[]};const leg=+((S.gym.done[sel]||{})[key])||0;for(let j=0;j<leg;j++)e.sets[j]={d:true}}for(let j=0;j<e.sets.length;j++)if(!e.sets[j])e.sets[j]={};return e}
 /* ---------- Progress ---------- */
 const pfig=()=>document.getElementById('psvg');
@@ -1052,10 +1057,10 @@ $('#session').addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.da
  if(t.dataset.f==='w'){if(isFinite(v)&&v>=0)st.w=Math.round(wIn(v)*100)/100;else delete st.w}else{if(isFinite(v)&&v>=0)st.r=Math.round(v);else delete st.r}save()});
 $('#session').addEventListener('click',e=>{const t=e.target;
  const rm=t.closest('[data-rm]');if(rm){const key=rm.dataset.rm,ci=key.indexOf(':'),ty=key.slice(0,ci),ix=key.slice(ci+1);if(ix[0]==='x'){S.gym.extra[ty]=(S.gym.extra[ty]||[]).filter(x=>'x'+x.id!==ix)}else{const a=Array.isArray(S.gym.hide[ty])?S.gym.hide[ty]:(S.gym.hide[ty]=[]);if(!a.includes(+ix))a.push(+ix)}delete S.gym.swap[key];if(swapOpen===key)swapOpen=null;renderGym();save();return}
- const ae=t.closest('[data-addex]');if(ae){addOpen=addOpen===ae.dataset.addex?null:ae.dataset.addex;renderDay();if(addOpen){const c=document.getElementById('adc');c&&c.closest('.swp').scrollIntoView({block:'nearest'})}return}
+ const ae=t.closest('[data-addex]');if(ae){const id=ae.dataset.addex+(ae.dataset.after?'|'+ae.dataset.after:'');addOpen=addOpen===id?null:id;renderDay();if(addOpen){const c=document.getElementById('adc');c&&c.closest('.swp').scrollIntoView({block:'nearest'})}return}
  const re=t.closest('[data-restore]');if(re){delete S.gym.hide[re.dataset.restore];renderGym();save();return}
- const ap=t.closest('[data-addpick]');if(ap){const ty=ap.dataset.addpick;const have=Object.values(curItems).filter(i=>i.t===ty).map(i=>i.name);const x=addAlts(ty,have)[+ap.dataset.i];if(x){const dj=(EX[ty]||[]).findIndex(e=>e[0]===x[0]);const hd=Array.isArray(S.gym.hide[ty])?S.gym.hide[ty]:[];if(dj>=0&&hd.includes(dj))S.gym.hide[ty]=hd.filter(v=>v!==dj);else addExtra(ty,{name:x[0],kind:x[1],cue:x[2]||'',mins:x[3]||15,mus:x[4]||''})}addOpen=null;renderGym();save();return}
- const ac=t.closest('[data-addcustom]');if(ac){const v=($('#adc').value||'').trim().slice(0,60);if(!v){$('#adc').focus();return}addExtra(ac.dataset.addcustom,{name:v,kind:$('#adk').value,cue:'',mins:15});addOpen=null;renderGym();save();return}
+ const ap=t.closest('[data-addpick]');if(ap){const ty=ap.dataset.addpick;const have=Object.values(curItems).filter(i=>i.t===ty).map(i=>i.name);const x=addAlts(ty,have)[+ap.dataset.i];if(x){const dj=(EX[ty]||[]).findIndex(e=>e[0]===x[0]);const hd=Array.isArray(S.gym.hide[ty])?S.gym.hide[ty]:[];if(dj>=0&&hd.includes(dj))S.gym.hide[ty]=hd.filter(v=>v!==dj);else addExtra(ty,{name:x[0],kind:x[1],cue:x[2]||'',mins:x[3]||15,mus:x[4]||'',after:ap.dataset.after||''})}addOpen=null;renderGym();save();return}
+ const ac=t.closest('[data-addcustom]');if(ac){const v=($('#adc').value||'').trim().slice(0,60);if(!v){$('#adc').focus();return}addExtra(ac.dataset.addcustom,{name:v,kind:$('#adk').value,cue:'',mins:15,after:ac.dataset.after||''});addOpen=null;renderGym();save();return}
  const tk=t.closest('[data-tick]');if(tk){const key=tk.dataset.tick,j=+tk.dataset.j,it=curItems[key];if(!it)return;const en=logEntry(key);
   if(isLift(it.kind)){for(let q=0;q<=j;q++)if(!en.sets[q])en.sets[q]={};const st=en.sets[j];st.d=!st.d;
    if(st.d){const row=tk.closest('.srow');const wI=row.querySelector('[data-f=w]'),rI=row.querySelector('[data-f=r]');if(st.w==null){const pv=j>0&&en.sets[j-1]&&en.sets[j-1].w!=null?+en.sets[j-1].w:null;if(pv!=null&&!wI.value)st.w=pv;else{const v=parseFloat(wI.value||wI.placeholder);if(isFinite(v))st.w=Math.round(wIn(v)*100)/100}}if(st.r==null){const v=parseFloat(rI.value||(j>0&&en.sets[j-1]&&en.sets[j-1].r!=null&&!(lastTime(it.name))?en.sets[j-1].r:rI.placeholder));if(isFinite(v))st.r=Math.round(v)}}}
